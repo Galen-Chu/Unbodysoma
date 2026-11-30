@@ -45,7 +45,7 @@ flowchart LR
     interface_interoception -->|"pain"| psyche_action
     interface_interoception -->|"cardiac_arousal, cardiac_error +1"| psyche_affect
     interface_interoception -->|"pain"| psyche_anticipation
-    interface_interoception -->|"pain, pain_error +1"| psyche_attention
+    interface_interoception -->|"energy_error, pain +4"| psyche_attention
     interface_interoception -->|"circadian, energy_deficit +3"| psyche_drives
     interface_interoception -->|"pain"| psyche_instrumental
     interface_interoception -->|"pain"| psyche_memory
@@ -156,7 +156,7 @@ flowchart LR
     interface_interoception -->|"pain"| psyche_action
     interface_interoception -->|"cardiac_arousal, cardiac_error +1"| psyche_affect
     interface_interoception -->|"pain"| psyche_anticipation
-    interface_interoception -->|"pain, pain_error +1"| psyche_attention
+    interface_interoception -->|"energy_error, pain +4"| psyche_attention
     interface_interoception -->|"circadian, energy_deficit +3"| psyche_drives
     interface_interoception -->|"pain"| psyche_instrumental
     interface_interoception -->|"pain"| psyche_memory

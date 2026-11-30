@@ -29,6 +29,9 @@ class Attention(Module):
         "intero.pain",
         "intero.pain_error",
         "intero.water_error",
+        "intero.energy_error",
+        "intero.thermal_error",
+        "intero.sleep_error",
         "psyche.drive.hunger",
         "psyche.drive.thirst",
         "psyche.drive.thermal_discomfort",
@@ -65,6 +68,30 @@ class Attention(Module):
             "Time constant of share changes",
         ),
         ParamSpec(
+            "w_hunger_error",
+            0.3,
+            "",
+            0.0,
+            1.0,
+            "Hunger-domain salience gained per unit of unpredicted deficit change (acute hunger captures attention)",
+        ),
+        ParamSpec(
+            "w_thermal_error",
+            0.3,
+            "",
+            0.0,
+            1.0,
+            "Thermal-domain salience gained per unit of unpredicted temperature change",
+        ),
+        ParamSpec(
+            "w_sleepiness_error",
+            0.3,
+            "",
+            0.0,
+            1.0,
+            "Sleepiness-domain salience gained per unit of unpredicted pressure change (a missed night registers)",
+        ),
+        ParamSpec(
             "w_thirst_error",
             0.3,
             "",
@@ -91,12 +118,18 @@ class Attention(Module):
         tau: float = 1.0,
         w_pain_error: float = 0.4,
         w_thirst_error: float = 0.3,
+        w_hunger_error: float = 0.3,
+        w_thermal_error: float = 0.3,
+        w_sleepiness_error: float = 0.3,
     ) -> None:
         self.temperature = temperature
         self.persistence = persistence
         self.tau = tau
         self.w_pain_error = w_pain_error
         self.w_thirst_error = w_thirst_error
+        self.w_hunger_error = w_hunger_error
+        self.w_thermal_error = w_thermal_error
+        self.w_sleepiness_error = w_sleepiness_error
         self.focus = 0
         self.shares = {d: 1.0 / len(DOMAINS) for d in DOMAINS}
 
@@ -104,10 +137,12 @@ class Attention(Module):
         return {
             "threat": port.read("psyche.appraisal.threat"),
             "pain": port.read("intero.pain") + self.w_pain_error * abs(port.read("intero.pain_error")),
-            "hunger": port.read("psyche.drive.hunger"),
+            "hunger": port.read("psyche.drive.hunger") + self.w_hunger_error * abs(port.read("intero.energy_error")),
             "thirst": port.read("psyche.drive.thirst") + self.w_thirst_error * abs(port.read("intero.water_error")),
-            "thermal": port.read("psyche.drive.thermal_discomfort"),
-            "sleepiness": port.read("psyche.drive.sleepiness"),
+            "thermal": port.read("psyche.drive.thermal_discomfort")
+            + self.w_thermal_error * abs(port.read("intero.thermal_error")),
+            "sleepiness": port.read("psyche.drive.sleepiness")
+            + self.w_sleepiness_error * abs(port.read("intero.sleep_error")),
         }
 
     def _targets(self, salience: dict[str, float]) -> dict[str, float]:

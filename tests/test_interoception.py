@@ -329,3 +329,93 @@ def test_thirst_onset_grabs_attention_until_it_stands():
     thirst_late = mean_between("psyche.drive.thirst", 1800.0, 3600.0)
     thirst_early = mean_between("psyche.drive.thirst", 60.0, 300.0)
     assert thirst_late > thirst_early  # the drive never adapts away
+
+
+# -- the energy, thermal and sleep channels (batch 2b, completing the migration) --
+
+
+class _AnyBench(_Bench):
+    """The bench with every soma input scripted; records whatever channels the
+    test asks for."""
+
+    def run_any(self, seconds: float, inputs: dict[str, float], keys: tuple[str, ...]) -> list[tuple[float, ...]]:
+        trace = []
+        for i in range(round(seconds / self.DT)):
+            t = (i + 1) * self.DT
+            for key, value in inputs.items():
+                self.stim.write(key, value(t) if callable(value) else value)
+            self.port.time = t
+            self.mod.step(self.DT, self.port)
+            self.bus.commit()
+            trace.append((t, *(self.bus.read(k) for k in keys)))
+        return trace
+
+
+ENERGY_ERR = "intero.energy_error"
+THERMAL_ERR = "intero.thermal_error"
+SLEEP_ERR = "intero.sleep_error"
+BASE = {
+    "soma.cardio.heart_rate": 60.0,
+    "soma.metabolism.energy_reserve": 0.8,
+    "soma.metabolism.glucose": 90.0,
+    "soma.metabolism.insulin": 8.0,
+    "soma.fluid.hydration": 0.9,
+    "soma.thermo.core_temperature": 37.0,
+    "soma.sleep.pressure": 0.2,
+    "soma.circadian.drive": 0.0,
+    "soma.nociception.pain": 0.0,
+    "neuro.norepinephrine": 0.0,
+}
+
+
+def test_a_standing_hunger_stops_being_news():
+    bench = _AnyBench()
+    inputs = dict(BASE, **{"soma.metabolism.energy_reserve": 0.25})
+    trace = bench.run_any(12 * 60.0, inputs, ("intero.energy_deficit", ENERGY_ERR))
+    early = max(at(trace, 2, 35.0, 95.0))
+    late = max(at(trace, 2, 9 * 60.0, 12 * 60.0))
+    assert early > 0.25  # the hunger onset is unpredicted news
+    assert late < 0.12  # ten minutes on, mostly absorbed
+    assert at(trace, 1, 11 * 60.0, 12 * 60.0)[0] > 0.4  # the deficit is still fully felt
+
+
+def test_a_meal_is_an_unexpected_relief():
+    bench = _AnyBench()
+    reserve = lambda t: 0.25 if t < 5 * 60.0 else 0.75  # noqa: E731 - a meal restores the store
+    trace = bench.run_any(9 * 60.0, dict(BASE, **{"soma.metabolism.energy_reserve": reserve}), (ENERGY_ERR,))
+    after_meal = min(at(trace, 1, 5 * 60.0 + 5.0, 5 * 60.0 + 60.0))
+    assert after_meal < -0.15  # the meal reads as negative error (relief)
+
+
+def test_standing_cold_stops_being_news_but_the_defense_reads_it():
+    bench = _AnyBench()
+    cold = lambda t: 35.6 if t >= 30.0 else 37.0  # noqa: E731 - a 1.4-degree drop
+    inputs = dict(BASE, **{"soma.thermo.core_temperature": cold})
+    trace = bench.run_any(12 * 60.0, inputs, ("intero.thermal", THERMAL_ERR))
+    early = max(at(trace, 2, 35.0, 95.0))
+    late = max(at(trace, 2, 9 * 60.0, 12 * 60.0))
+    assert early < -0.25  # the cold onset is (negative) news
+    assert late > -0.12  # ten minutes on, mostly absorbed
+    assert at(trace, 1, 11 * 60.0, 12 * 60.0)[0] < -0.5  # the deviation is still fully felt (the defense reads it)
+
+
+def test_a_missed_night_of_sleep_outruns_its_prediction():
+    """Sleep pressure accumulates over hours and the prediction tracks it on
+    the same scale — so the normal two-process build-up is well predicted,
+    while a forced fast accumulation (the sleep-deprivation clamp) outruns
+    the prediction throughout its climb."""
+    bench = _AnyBench(tau_sleep_prediction=7200.0)
+    hours = 4
+    fast = dict(BASE, **{"soma.sleep.pressure": lambda t: min(1.0, t / (3 * 3600.0))})
+    slow = dict(BASE, **{"soma.sleep.pressure": lambda t: min(1.0, t / (24 * 3600.0))})
+    fast_trace = bench.run_any(hours * 3600.0, fast, (SLEEP_ERR,))
+    slow_trace = bench.run_any(hours * 3600.0, slow, (SLEEP_ERR,))
+
+    def window_mean(trace: list[tuple[float, float]]) -> float:
+        vals = [v for t, v in trace if 3600.0 <= t < 3 * 3600.0]
+        return sum(vals) / len(vals)
+
+    fast_climb = window_mean(fast_trace)
+    slow_climb = window_mean(slow_trace)
+    assert fast_climb > 0.15  # the forced climb outruns its prediction
+    assert slow_climb < 0.4 * fast_climb  # the normal build-up is mostly predicted

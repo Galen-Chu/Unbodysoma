@@ -145,14 +145,14 @@ def test_each_sensory_channel_has_its_own_random_stream():
 
     engine = Engine()
     engine.add(Body())
-    # Cardiac, pain and water are predictively coded (felt = prediction +
-    # precision * error), so their stream independence is checked through the
-    # energy channel; the coded channels themselves are pinned by
-    # test_interoception.py.
+    # Every homeostatic channel is predictively coded (felt = prediction +
+    # precision * error), so stream independence is checked through the
+    # circadian channel (a timing signal, deliberately not migrated); the
+    # coded channels themselves are pinned by test_interoception.py.
     engine.add(Interoception(noise=0.01, seed=7))
-    recorder = Recorder(["intero.energy_deficit"], every=0.1)
+    recorder = Recorder(["intero.circadian"], every=0.1)
     engine.observe(recorder)
     engine.run(1.0)
-    expected = random.Random("7:energy_deficit")
-    felt = recorder.column("intero.energy_deficit")[1:]
-    assert felt == pytest.approx([0.5 + expected.gauss(0.0, 0.01) for _ in felt], abs=1e-12)
+    expected = random.Random("7:circadian")
+    felt = recorder.column("intero.circadian")[1:]
+    assert felt == pytest.approx([0.0 + expected.gauss(0.0, 0.01) for _ in felt], abs=1e-12)

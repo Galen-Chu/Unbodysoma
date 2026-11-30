@@ -1,22 +1,33 @@
 """Interoception: the mind's (noisy, normalized) view of the body's internal state.
 
-Predictive coding lives in the interface per ADR-0014, one channel at a
-time. Each migrated channel publishes, alongside the felt level, a running
-**prediction**, a **precision** weight, and the precision-weighted **prediction
-error**; the felt level is ``prediction + precision * (sensed - prediction)``.
+Predictive coding lives in the interface per ADR-0014. Every homeostatic
+channel publishes, alongside the felt level, a running **prediction**, a
+**precision** weight, and the precision-weighted **prediction error**; the felt
+level is ``prediction + precision * (sensed - prediction)``.
 
 - **cardiac**: a predicted heart rate stops registering (the exercise
   adaptation: sustained exertion is much less arousing than the same rate
   appearing unexpectedly), while vigilance raises precision and amplifies the
   same error (the anxiety over-read of cardiac signals, Paulus & Stein 2006).
-- **pain**: the same machinery — a repeated identical burst stops being news,
-  and vigilance amplifies the same nociceptive input (anxiety-induced
-  hyperalgesia, Rhudy & Meagher 2000). Peripheral sensitization (wind-up)
-  stays in the nociception module below; this layer is the central precision
-  on top of it.
-- **water**: thirst adapts in salience like pain — the onset of a deficit is
-  news, a standing one stops being it, while the deficit itself (and the
-  drive it feeds) is fully felt at every moment.
+- **pain**: a tonic ache adapts in salience, not in intensity, and vigilance
+  amplifies the same nociceptive input (anxiety-induced hyperalgesia, Rhudy &
+  Meagher 2000). Peripheral sensitization (wind-up) stays in the nociception
+  module below; this layer is the central precision on top of it.
+- **water / energy**: a standing need stops being news while the deficit
+  itself (and the drive it feeds) is fully felt at every moment; a sudden
+  drink or meal flips the sign of the error — relief as a negative
+  interoceptive prediction error.
+- **thermal**: the same machinery on a signed channel — a cold onset is news,
+  standing cold stops being it, while the felt deviation (and the defense it
+  drives) never adapts away.
+- **sleep**: pressure accumulates over hours, so the prediction tracks it on
+  an hours-scale time constant — the normal two-process build-up is almost
+  perfectly predicted, and the error grows only on genuine surprises
+  (a missed night's sleep).
+
+The circadian channel is deliberately not migrated: it is a timing signal of
+the allostatic schedule, not a homeostatic state to be predicted (the
+anticipation module already learns its profile).
 
 Anchors: Seth, Suzuki & Critchley (2012), Feldman & Friston (2010).
 Acceptance: tests/test_interoception.py.
@@ -32,14 +43,23 @@ from ..core import BusPort, Module, ParamSpec, SignalSpec, clamp
 
 _CHANNELS = ("cardiac_arousal", "energy_deficit", "water_deficit", "thermal", "sleep_pressure", "circadian", "pain")
 
+# Signal-key prefixes of the predictively coded channels (intero.<prefix>_{prediction,...}).
+_PREDICTED = {
+    "cardiac_arousal": "cardiac",
+    "energy_deficit": "energy",
+    "water_deficit": "water",
+    "thermal": "thermal",
+    "sleep_pressure": "sleep",
+    "pain": "pain",
+}
+
 
 class Interoception(Module):
     """Maps raw physiological variables to normalized [0, 1] interoceptive signals.
 
     The psyche layer never reads ``soma.*`` directly; it only sees these
-    signals. The cardiac channel additionally carries the value/precision
-    pair of interoceptive predictive coding; the other channels migrate one
-    at a time (ADR-0014).
+    signals, with every homeostatic channel carrying the value/precision pair
+    of interoceptive predictive coding (ADR-0014).
     """
 
     name = "interface.interoception"
@@ -66,14 +86,31 @@ class Interoception(Module):
             "normalized",
             0.0,
             1.0,
-            "Felt shortage of energy (store minus satiety plus glucose dip)",
+            "Felt shortage of energy (store minus satiety plus glucose dip; precision-weighted)",
         ),
+        SignalSpec("intero.energy_prediction", "normalized", 0.0, 1.0, "Predicted energy deficit (learned level)"),
+        SignalSpec("intero.energy_precision", "normalized", 0.0, 1.0, "Precision weight on energy prediction error"),
+        SignalSpec("intero.energy_error", "normalized", -1.0, 1.0, "Precision-weighted energy prediction error"),
         SignalSpec("intero.water_deficit", "normalized", 0.0, 1.0, "Felt shortage of water (precision-weighted)"),
         SignalSpec("intero.water_prediction", "normalized", 0.0, 1.0, "Predicted water deficit (learned level)"),
         SignalSpec("intero.water_precision", "normalized", 0.0, 1.0, "Precision weight on water prediction error"),
         SignalSpec("intero.water_error", "normalized", -1.0, 1.0, "Precision-weighted water prediction error"),
-        SignalSpec("intero.thermal", "normalized", -1.0, 1.0, "Felt body temperature (- cold, + hot)"),
-        SignalSpec("intero.sleep_pressure", "normalized", 0.0, 1.0, "Felt tiredness (homeostatic sleep pressure)"),
+        SignalSpec(
+            "intero.thermal", "normalized", -1.0, 1.0, "Felt body temperature (- cold, + hot; precision-weighted)"
+        ),
+        SignalSpec("intero.thermal_prediction", "normalized", -1.0, 1.0, "Predicted body temperature (learned level)"),
+        SignalSpec("intero.thermal_precision", "normalized", 0.0, 1.0, "Precision weight on thermal prediction error"),
+        SignalSpec("intero.thermal_error", "normalized", -1.0, 1.0, "Precision-weighted thermal prediction error"),
+        SignalSpec(
+            "intero.sleep_pressure",
+            "normalized",
+            0.0,
+            1.0,
+            "Felt tiredness (homeostatic sleep pressure; precision-weighted)",
+        ),
+        SignalSpec("intero.sleep_prediction", "normalized", 0.0, 1.0, "Predicted sleep pressure (learned level)"),
+        SignalSpec("intero.sleep_precision", "normalized", 0.0, 1.0, "Precision weight on sleep prediction error"),
+        SignalSpec("intero.sleep_error", "normalized", -1.0, 1.0, "Precision-weighted sleep prediction error"),
         SignalSpec("intero.circadian", "normalized", -1.0, 1.0, "Felt circadian alerting signal"),
         SignalSpec("intero.pain", "normalized", 0.0, 1.0, "Felt pain (precision-weighted)"),
         SignalSpec("intero.pain_prediction", "normalized", 0.0, 1.0, "Predicted pain (learned level)"),
@@ -208,6 +245,79 @@ class Interoception(Module):
             1.0,
             "Water precision gained per unit norepinephrine vigilance",
         ),
+        ParamSpec(
+            "tau_energy_prediction",
+            300.0,
+            "s",
+            30.0,
+            7200.0,
+            "Time constant of the learned energy-deficit prediction (a standing hunger stops being news in minutes)",
+        ),
+        ParamSpec(
+            "energy_precision_base",
+            0.8,
+            "",
+            0.0,
+            1.0,
+            "Energy precision at rest (a glucose dip registers strongly)",
+        ),
+        ParamSpec(
+            "w_energy_precision_ne",
+            0.4,
+            "",
+            0.0,
+            1.0,
+            "Energy precision gained per unit norepinephrine vigilance",
+        ),
+        ParamSpec(
+            "tau_thermal_prediction",
+            300.0,
+            "s",
+            30.0,
+            7200.0,
+            "Time constant of the learned thermal prediction (a cold onset stops being news in minutes)",
+        ),
+        ParamSpec(
+            "thermal_precision_base",
+            0.8,
+            "",
+            0.0,
+            1.0,
+            "Thermal precision at rest (the defense reads the level, the news reads the error)",
+        ),
+        ParamSpec(
+            "w_thermal_precision_ne",
+            0.4,
+            "",
+            0.0,
+            1.0,
+            "Thermal precision gained per unit norepinephrine vigilance",
+        ),
+        ParamSpec(
+            "tau_sleep_prediction",
+            7200.0,
+            "s",
+            300.0,
+            86400.0,
+            "Time constant of the learned sleep prediction (hours-scale: the two-process build-up is well predicted)",
+            source="sleep pressure accumulates over hours; a minutes-scale prediction would erase the signal",
+        ),
+        ParamSpec(
+            "sleep_precision_base",
+            0.8,
+            "",
+            0.0,
+            1.0,
+            "Sleep precision at rest (a missed night's sleep registers as growing error)",
+        ),
+        ParamSpec(
+            "w_sleep_precision_ne",
+            0.4,
+            "",
+            0.0,
+            1.0,
+            "Sleep precision gained per unit norepinephrine vigilance",
+        ),
         ParamSpec("seed", 1, "", 0, math.inf, "Random seed of the noise", source="run setting"),
     )
 
@@ -233,6 +343,15 @@ class Interoception(Module):
         tau_water_prediction: float = 300.0,
         water_precision_base: float = 0.8,
         w_water_precision_ne: float = 0.4,
+        tau_energy_prediction: float = 300.0,
+        energy_precision_base: float = 0.8,
+        w_energy_precision_ne: float = 0.4,
+        tau_thermal_prediction: float = 300.0,
+        thermal_precision_base: float = 0.8,
+        w_thermal_precision_ne: float = 0.4,
+        tau_sleep_prediction: float = 7200.0,
+        sleep_precision_base: float = 0.8,
+        w_sleep_precision_ne: float = 0.4,
         seed: int = 1,
     ) -> None:
         self.resting_bpm = resting_bpm
@@ -255,31 +374,59 @@ class Interoception(Module):
         self.tau_water_prediction = tau_water_prediction
         self.water_precision_base = water_precision_base
         self.w_water_precision_ne = w_water_precision_ne
+        self.tau_energy_prediction = tau_energy_prediction
+        self.energy_precision_base = energy_precision_base
+        self.w_energy_precision_ne = w_energy_precision_ne
+        self.tau_thermal_prediction = tau_thermal_prediction
+        self.thermal_precision_base = thermal_precision_base
+        self.w_thermal_precision_ne = w_thermal_precision_ne
+        self.tau_sleep_prediction = tau_sleep_prediction
+        self.sleep_precision_base = sleep_precision_base
+        self.w_sleep_precision_ne = w_sleep_precision_ne
         self.seed = seed
-        self.cardiac_prediction = 0.0
-        self.pain_prediction = 0.0
-        self.water_prediction = 0.0
         # One random stream per channel, so adding a channel never changes the noise of the others.
         self._rngs = {c: random.Random(seed if c == "cardiac_arousal" else f"{seed}:{c}") for c in _CHANNELS}
+        self.predictions = {c: 0.0 for c in _PREDICTED}
 
     def get_state(self) -> dict[str, Any]:
         return {
             "rngs": {channel: rng.getstate() for channel, rng in self._rngs.items()},
-            "cardiac_prediction": self.cardiac_prediction,
-            "pain_prediction": self.pain_prediction,
-            "water_prediction": self.water_prediction,
+            "predictions": dict(self.predictions),
         }
 
     def set_state(self, state: dict[str, Any]) -> None:
         for channel, rng_state in state["rngs"].items():
             self._rngs[channel].setstate(rng_state)
-        self.cardiac_prediction = state.get("cardiac_prediction", 0.0)
-        self.pain_prediction = state.get("pain_prediction", 0.0)
-        self.water_prediction = state.get("water_prediction", 0.0)
+        self.predictions.update(state.get("predictions", {}))
 
     def _sense(self, port: BusPort, channel: str, value: float, lo: float = 0.0, hi: float = 1.0) -> None:
         sensed = clamp(value + self._rngs[channel].gauss(0.0, self.noise), lo, hi)
         port.write(f"intero.{channel}", sensed)
+
+    def _predictive(
+        self,
+        port: BusPort,
+        dt: float,
+        channel: str,
+        raw: float,
+        tau: float,
+        base: float,
+        w_ne: float,
+        ne: float,
+        lo: float = 0.0,
+        hi: float = 1.0,
+    ) -> None:
+        """Publish the value/precision triplet of one channel and update its prediction."""
+        sensed = clamp(raw + self._rngs[channel].gauss(0.0, self.noise), lo, hi)
+        prediction = self.predictions[channel]
+        precision = clamp(base + w_ne * ne)
+        error = precision * (sensed - prediction)
+        prefix = _PREDICTED[channel]
+        port.write(f"intero.{channel}", clamp(prediction + error, lo, hi))
+        port.write(f"intero.{prefix}_prediction", clamp(prediction, lo, hi))
+        port.write(f"intero.{prefix}_precision", precision)
+        port.write(f"intero.{prefix}_error", clamp(error, -1.0, 1.0))
+        self.predictions[channel] = prediction + (sensed - prediction) * dt / tau
 
     def step(self, dt: float, port: BusPort) -> None:
         heart_rate = port.read("soma.cardio.heart_rate")
@@ -288,46 +435,70 @@ class Interoception(Module):
         dip = clamp((self.dip_level - port.read("soma.metabolism.glucose")) / self.dip_span)
         energy = clamp(1.0 - reserve - self.w_satiety * fed + self.w_dip * dip)
         ne = port.read("neuro.norepinephrine")
-        # The cardiac channel carries the value/precision pair (ADR-0014): the
-        # felt level is the prediction plus the precision-weighted error, so a
-        # predicted elevation fades from awareness while vigilance amplifies
-        # what remains unpredicted.
-        sensed = clamp(
-            (heart_rate - self.resting_bpm) / self.bpm_span + self._rngs["cardiac_arousal"].gauss(0.0, self.noise)
+        # Every homeostatic channel carries the value/precision pair (ADR-0014):
+        # the felt level is the prediction plus the precision-weighted error, so
+        # a predicted level fades from the news while vigilance amplifies what
+        # remains unpredicted — and the levels themselves never adapt away.
+        self._predictive(
+            port,
+            dt,
+            "cardiac_arousal",
+            (heart_rate - self.resting_bpm) / self.bpm_span,
+            self.tau_cardiac_prediction,
+            self.precision_base,
+            self.w_precision_ne,
+            ne,
         )
-        precision = clamp(self.precision_base + self.w_precision_ne * ne)
-        error = precision * (sensed - self.cardiac_prediction)
-        port.write("intero.cardiac_arousal", clamp(self.cardiac_prediction + error))
-        port.write("intero.cardiac_prediction", clamp(self.cardiac_prediction))
-        port.write("intero.cardiac_precision", precision)
-        port.write("intero.cardiac_error", clamp(error, -1.0, 1.0))
-        self.cardiac_prediction += (sensed - self.cardiac_prediction) * dt / self.tau_cardiac_prediction
-        self._sense(port, "energy_deficit", energy)
-        # The water channel carries the value/precision pair: a standing
-        # thirst stops being news while the deficit (and its drive) is fully
-        # felt at every moment.
-        sensed_water = clamp(
-            1.0 - port.read("soma.fluid.hydration") + self._rngs["water_deficit"].gauss(0.0, self.noise)
+        self._predictive(
+            port,
+            dt,
+            "energy_deficit",
+            energy,
+            self.tau_energy_prediction,
+            self.energy_precision_base,
+            self.w_energy_precision_ne,
+            ne,
         )
-        water_precision = clamp(self.water_precision_base + self.w_water_precision_ne * ne)
-        water_error = water_precision * (sensed_water - self.water_prediction)
-        port.write("intero.water_deficit", clamp(self.water_prediction + water_error))
-        port.write("intero.water_prediction", clamp(self.water_prediction))
-        port.write("intero.water_precision", water_precision)
-        port.write("intero.water_error", clamp(water_error, -1.0, 1.0))
-        self.water_prediction += (sensed_water - self.water_prediction) * dt / self.tau_water_prediction
-        felt = (port.read("soma.thermo.core_temperature") - self.comfortable_core) / self.thermal_span
-        self._sense(port, "thermal", felt, -1.0, 1.0)
-        self._sense(port, "sleep_pressure", port.read("soma.sleep.pressure"))
+        self._predictive(
+            port,
+            dt,
+            "water_deficit",
+            1.0 - port.read("soma.fluid.hydration"),
+            self.tau_water_prediction,
+            self.water_precision_base,
+            self.w_water_precision_ne,
+            ne,
+        )
+        self._predictive(
+            port,
+            dt,
+            "thermal",
+            (port.read("soma.thermo.core_temperature") - self.comfortable_core) / self.thermal_span,
+            self.tau_thermal_prediction,
+            self.thermal_precision_base,
+            self.w_thermal_precision_ne,
+            ne,
+            lo=-1.0,
+            hi=1.0,
+        )
+        self._predictive(
+            port,
+            dt,
+            "sleep_pressure",
+            port.read("soma.sleep.pressure"),
+            self.tau_sleep_prediction,
+            self.sleep_precision_base,
+            self.w_sleep_precision_ne,
+            ne,
+        )
         self._sense(port, "circadian", port.read("soma.circadian.drive"), -1.0, 1.0)
-        # The pain channel carries the same value/precision pair: a repeated
-        # burst loses its error as the prediction absorbs it, and vigilance
-        # amplifies what remains unpredicted (anxiety-induced hyperalgesia).
-        sensed_pain = clamp(port.read("soma.nociception.pain") + self._rngs["pain"].gauss(0.0, self.noise))
-        pain_precision = clamp(self.pain_precision_base + self.w_pain_precision_ne * ne)
-        pain_error = pain_precision * (sensed_pain - self.pain_prediction)
-        port.write("intero.pain", clamp(self.pain_prediction + pain_error))
-        port.write("intero.pain_prediction", clamp(self.pain_prediction))
-        port.write("intero.pain_precision", pain_precision)
-        port.write("intero.pain_error", clamp(pain_error, -1.0, 1.0))
-        self.pain_prediction += (sensed_pain - self.pain_prediction) * dt / self.tau_pain_prediction
+        self._predictive(
+            port,
+            dt,
+            "pain",
+            port.read("soma.nociception.pain"),
+            self.tau_pain_prediction,
+            self.pain_precision_base,
+            self.w_pain_precision_ne,
+            ne,
+        )

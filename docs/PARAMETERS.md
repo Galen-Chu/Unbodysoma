@@ -54,6 +54,15 @@
 | `tau_water_prediction` | 300 | s | [30, 7200] | Time constant of the learned water-deficit prediction (a standing thirst stops being news in minutes) | L0 toy value |
 | `water_precision_base` | 0.8 | — | [0, 1] | Water precision at rest (thirst onset registers strongly) | L0 toy value |
 | `w_water_precision_ne` | 0.4 | — | [0, 1] | Water precision gained per unit norepinephrine vigilance | L0 toy value |
+| `tau_energy_prediction` | 300 | s | [30, 7200] | Time constant of the learned energy-deficit prediction (a standing hunger stops being news in minutes) | L0 toy value |
+| `energy_precision_base` | 0.8 | — | [0, 1] | Energy precision at rest (a glucose dip registers strongly) | L0 toy value |
+| `w_energy_precision_ne` | 0.4 | — | [0, 1] | Energy precision gained per unit norepinephrine vigilance | L0 toy value |
+| `tau_thermal_prediction` | 300 | s | [30, 7200] | Time constant of the learned thermal prediction (a cold onset stops being news in minutes) | L0 toy value |
+| `thermal_precision_base` | 0.8 | — | [0, 1] | Thermal precision at rest (the defense reads the level, the news reads the error) | L0 toy value |
+| `w_thermal_precision_ne` | 0.4 | — | [0, 1] | Thermal precision gained per unit norepinephrine vigilance | L0 toy value |
+| `tau_sleep_prediction` | 7200 | s | [300, 86400] | Time constant of the learned sleep prediction (hours-scale: the two-process build-up is well predicted) | sleep pressure accumulates over hours; a minutes-scale prediction would erase the signal |
+| `sleep_precision_base` | 0.8 | — | [0, 1] | Sleep precision at rest (a missed night's sleep registers as growing error) | L0 toy value |
+| `w_sleep_precision_ne` | 0.4 | — | [0, 1] | Sleep precision gained per unit norepinephrine vigilance | L0 toy value |
 | `seed` | 1 | — | [0, ∞] | Random seed of the noise | run setting |
 
 ## `soma.circadian`
@@ -360,6 +369,9 @@
 | `temperature` | 0.1 | — | [0.01, 1] | Competition softness: small = winner-takes-most, large = evenly divided | L0 toy value |
 | `persistence` | 0.5 | — | [0, 5] | Salience bonus for the current focus, holding it against brief challengers | L0 toy value |
 | `tau` | 1 | s | [0.05, 60] | Time constant of share changes | L0 toy value |
+| `w_hunger_error` | 0.3 | — | [0, 1] | Hunger-domain salience gained per unit of unpredicted deficit change (acute hunger captures attention) | L0 toy value |
+| `w_thermal_error` | 0.3 | — | [0, 1] | Thermal-domain salience gained per unit of unpredicted temperature change | L0 toy value |
+| `w_sleepiness_error` | 0.3 | — | [0, 1] | Sleepiness-domain salience gained per unit of unpredicted pressure change (a missed night registers) | L0 toy value |
 | `w_thirst_error` | 0.3 | — | [0, 1] | Thirst-domain salience gained per unit of unpredicted deficit change (thirst onset captures attention) | L0 toy value |
 | `w_pain_error` | 0.4 | — | [0, 1] | Pain-domain salience gained per unit of unpredicted pain change (novel pain captures attention) | orienting to surprise; consistent with the novelty term of arousal |
 
