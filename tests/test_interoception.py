@@ -253,3 +253,79 @@ def test_a_sustained_injury_fades_from_attention_but_not_from_feeling():
     early_err, late_err = mean_between(PAIN_ERR, 320.0, 420.0), mean_between(PAIN_ERR, 780.0, 880.0)
     assert abs(early_err) > abs(late_err) + 0.15  # the injury faded from the news
     assert mean_between(PAIN, 780.0, 880.0) > 0.3  # while still being fully felt
+
+
+# -- the water channel (batch 2b, third migration) -------------------------------
+
+
+WATER_ERR = "intero.water_error"
+WATER_FELT = "intero.water_deficit"
+
+
+class _WaterBench(_Bench):
+    """The same bench, recording the water channel; the script drives hydration."""
+
+    def run_water(self, seconds: float, hydration_of_t, ne_of_t=lambda t: 0.0) -> list[tuple[float, ...]]:
+        trace = []
+        for i in range(round(seconds / self.DT)):
+            t = (i + 1) * self.DT
+            self.stim.write("soma.cardio.heart_rate", 60.0)
+            self.stim.write("soma.metabolism.energy_reserve", 0.8)
+            self.stim.write("soma.metabolism.glucose", 90.0)
+            self.stim.write("soma.metabolism.insulin", 8.0)
+            self.stim.write("soma.fluid.hydration", hydration_of_t(t))
+            self.stim.write("soma.thermo.core_temperature", 37.0)
+            self.stim.write("soma.sleep.pressure", 0.2)
+            self.stim.write("soma.circadian.drive", 0.0)
+            self.stim.write("soma.nociception.pain", 0.0)
+            self.stim.write("neuro.norepinephrine", ne_of_t(t))
+            self.port.time = t
+            self.mod.step(self.DT, self.port)
+            self.bus.commit()
+            trace.append((t, self.bus.read(WATER_FELT), self.bus.read(WATER_ERR)))
+        return trace
+
+
+def test_a_standing_thirst_stops_being_news():
+    """Dehydration held: the onset of the deficit is news, the standing
+    thirst is not — while the deficit itself is fully felt throughout (the
+    drive it feeds never adapts away)."""
+    bench = _WaterBench()
+    trace = bench.run_water(12 * 60.0, lambda t: 0.35 if t >= 30.0 else 0.9)
+    early = max(at(trace, 2, 35.0, 95.0))
+    late = max(at(trace, 2, 9 * 60.0, 12 * 60.0))
+    assert early > 0.25  # the thirst onset is unpredicted news
+    assert late < 0.12  # ten minutes on, mostly absorbed
+    assert at(trace, 1, 11 * 60.0, 12 * 60.0)[0] > 0.4  # the deficit is still fully felt
+
+
+def test_drinking_is_an_unexpected_relief():
+    """A sudden drink flips the sign of the error: the felt deficit drops
+    below the standing prediction — relief as a negative prediction error."""
+    bench = _WaterBench()
+    trace = bench.run_water(9 * 60.0, lambda t: 0.4 if t < 5 * 60.0 else 0.9)
+    after_drink = min(at(trace, 2, 5 * 60.0 + 5.0, 5 * 60.0 + 60.0))
+    assert after_drink < -0.15  # the relief reads as negative error
+    felt = min(at(trace, 1, 5 * 60.0 + 5.0, 5 * 60.0 + 60.0))
+    assert felt < 0.4  # and quenches faster than the prediction can follow
+
+
+@pytest.mark.slow
+def test_thirst_onset_grabs_attention_until_it_stands():
+    """The closed loop, whole organism: no water for an hour. The error of
+    the deepening deficit peaks early and fades as the prediction follows,
+    while the felt deficit (and the drive) keeps rising."""
+    engine: Engine = build_minimal_human([FOOD], seed=0, overrides={"soma.fluid": {"initial_hydration": 0.75}})
+    rec = Recorder((WATER_FELT, WATER_ERR, "psyche.drive.thirst"), every=1.0)
+    engine.observe(rec)
+    engine.run(3600.0)
+
+    def mean_between(key: str, lo: float, hi: float) -> float:
+        vals = [v for t, v in zip(rec.times(), rec.column(key), strict=True) if lo <= t < hi]
+        return sum(vals) / len(vals)
+
+    assert mean_between(WATER_ERR, 60.0, 300.0) > 0.08  # the deepening is news
+    assert mean_between(WATER_ERR, 1800.0, 3600.0) < 0.4 * mean_between(WATER_ERR, 60.0, 300.0)
+    thirst_late = mean_between("psyche.drive.thirst", 1800.0, 3600.0)
+    thirst_early = mean_between("psyche.drive.thirst", 60.0, 300.0)
+    assert thirst_late > thirst_early  # the drive never adapts away

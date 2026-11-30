@@ -57,7 +57,10 @@
 | `intero.pain_prediction` | normalized | [0, 1] | `interface.interoception` | —（預留） | Predicted pain (learned level) |
 | `intero.sleep_pressure` | normalized | [0, 1] | `interface.interoception` | `psyche.drives`, `soma.neuro` | Felt tiredness (homeostatic sleep pressure) |
 | `intero.thermal` | normalized | [-1, 1] | `interface.interoception` | `psyche.drives`, `soma.neuro` | Felt body temperature (- cold, + hot) |
-| `intero.water_deficit` | normalized | [0, 1] | `interface.interoception` | `psyche.drives`, `soma.neuro` | Felt shortage of water |
+| `intero.water_deficit` | normalized | [0, 1] | `interface.interoception` | `psyche.drives`, `soma.neuro` | Felt shortage of water (precision-weighted) |
+| `intero.water_error` | normalized | [-1, 1] | `interface.interoception` | `psyche.attention` | Precision-weighted water prediction error |
+| `intero.water_precision` | normalized | [0, 1] | `interface.interoception` | —（預留） | Precision weight on water prediction error |
+| `intero.water_prediction` | normalized | [0, 1] | `interface.interoception` | —（預留） | Predicted water deficit (learned level) |
 | `motor.drinking` | normalized | [0, 1] | `psyche.action` | `world.water` | Drinking behaviour (1 = drinking) |
 | `motor.eating` | normalized | [0, 1] | `psyche.action` | `world.food`, `world.grid` | Eating behaviour (1 = eating) |
 | `motor.exertion` | normalized | [0, 1] | `psyche.action` | `soma.cardio`, `soma.fluid`, `soma.metabolism`, `soma.respiration`, `soma.thermo` | Physical effort being exerted |

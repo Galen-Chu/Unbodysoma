@@ -28,6 +28,7 @@ class Attention(Module):
         "psyche.appraisal.threat",
         "intero.pain",
         "intero.pain_error",
+        "intero.water_error",
         "psyche.drive.hunger",
         "psyche.drive.thirst",
         "psyche.drive.thermal_discomfort",
@@ -64,6 +65,14 @@ class Attention(Module):
             "Time constant of share changes",
         ),
         ParamSpec(
+            "w_thirst_error",
+            0.3,
+            "",
+            0.0,
+            1.0,
+            "Thirst-domain salience gained per unit of unpredicted deficit change (thirst onset captures attention)",
+        ),
+        ParamSpec(
             "w_pain_error",
             0.4,
             "",
@@ -76,12 +85,18 @@ class Attention(Module):
     state_fields = ("focus", "shares")
 
     def __init__(
-        self, temperature: float = 0.1, persistence: float = 0.5, tau: float = 1.0, w_pain_error: float = 0.4
+        self,
+        temperature: float = 0.1,
+        persistence: float = 0.5,
+        tau: float = 1.0,
+        w_pain_error: float = 0.4,
+        w_thirst_error: float = 0.3,
     ) -> None:
         self.temperature = temperature
         self.persistence = persistence
         self.tau = tau
         self.w_pain_error = w_pain_error
+        self.w_thirst_error = w_thirst_error
         self.focus = 0
         self.shares = {d: 1.0 / len(DOMAINS) for d in DOMAINS}
 
@@ -90,7 +105,7 @@ class Attention(Module):
             "threat": port.read("psyche.appraisal.threat"),
             "pain": port.read("intero.pain") + self.w_pain_error * abs(port.read("intero.pain_error")),
             "hunger": port.read("psyche.drive.hunger"),
-            "thirst": port.read("psyche.drive.thirst"),
+            "thirst": port.read("psyche.drive.thirst") + self.w_thirst_error * abs(port.read("intero.water_error")),
             "thermal": port.read("psyche.drive.thermal_discomfort"),
             "sleepiness": port.read("psyche.drive.sleepiness"),
         }

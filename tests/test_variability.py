@@ -145,13 +145,14 @@ def test_each_sensory_channel_has_its_own_random_stream():
 
     engine = Engine()
     engine.add(Body())
-    # The cardiac channel is predictively coded (felt = prediction +
-    # precision * error), so its stream independence is checked through the
-    # water channel; cardiac itself is pinned by test_interoception.py.
+    # Cardiac, pain and water are predictively coded (felt = prediction +
+    # precision * error), so their stream independence is checked through the
+    # energy channel; the coded channels themselves are pinned by
+    # test_interoception.py.
     engine.add(Interoception(noise=0.01, seed=7))
-    recorder = Recorder(["intero.water_deficit"], every=0.1)
+    recorder = Recorder(["intero.energy_deficit"], every=0.1)
     engine.observe(recorder)
     engine.run(1.0)
-    expected = random.Random("7:water_deficit")
-    felt = recorder.column("intero.water_deficit")[1:]
+    expected = random.Random("7:energy_deficit")
+    felt = recorder.column("intero.energy_deficit")[1:]
     assert felt == pytest.approx([0.5 + expected.gauss(0.0, 0.01) for _ in felt], abs=1e-12)

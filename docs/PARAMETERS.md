@@ -51,6 +51,9 @@
 | `tau_pain_prediction` | 300 | s | [30, 7200] | Time constant of the learned pain prediction (tonic ache stops being news in minutes) | L0 toy value |
 | `pain_precision_base` | 0.7 | — | [0, 1] | Pain precision at rest (pain stays vivid: the base outranks the cardiac one) | L0 toy value |
 | `w_pain_precision_ne` | 0.5 | — | [0, 1] | Pain precision gained per unit norepinephrine vigilance (anxiety-induced hyperalgesia) | Rhudy & Meagher 2000: fear/anxiety moderate human pain reactivity |
+| `tau_water_prediction` | 300 | s | [30, 7200] | Time constant of the learned water-deficit prediction (a standing thirst stops being news in minutes) | L0 toy value |
+| `water_precision_base` | 0.8 | — | [0, 1] | Water precision at rest (thirst onset registers strongly) | L0 toy value |
+| `w_water_precision_ne` | 0.4 | — | [0, 1] | Water precision gained per unit norepinephrine vigilance | L0 toy value |
 | `seed` | 1 | — | [0, ∞] | Random seed of the noise | run setting |
 
 ## `soma.circadian`
@@ -357,6 +360,7 @@
 | `temperature` | 0.1 | — | [0.01, 1] | Competition softness: small = winner-takes-most, large = evenly divided | L0 toy value |
 | `persistence` | 0.5 | — | [0, 5] | Salience bonus for the current focus, holding it against brief challengers | L0 toy value |
 | `tau` | 1 | s | [0.05, 60] | Time constant of share changes | L0 toy value |
+| `w_thirst_error` | 0.3 | — | [0, 1] | Thirst-domain salience gained per unit of unpredicted deficit change (thirst onset captures attention) | L0 toy value |
 | `w_pain_error` | 0.4 | — | [0, 1] | Pain-domain salience gained per unit of unpredicted pain change (novel pain captures attention) | orienting to surprise; consistent with the novelty term of arousal |
 
 ## `psyche.action`

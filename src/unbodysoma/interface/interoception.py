@@ -14,6 +14,9 @@ error**; the felt level is ``prediction + precision * (sensed - prediction)``.
   hyperalgesia, Rhudy & Meagher 2000). Peripheral sensitization (wind-up)
   stays in the nociception module below; this layer is the central precision
   on top of it.
+- **water**: thirst adapts in salience like pain — the onset of a deficit is
+  news, a standing one stops being it, while the deficit itself (and the
+  drive it feeds) is fully felt at every moment.
 
 Anchors: Seth, Suzuki & Critchley (2012), Feldman & Friston (2010).
 Acceptance: tests/test_interoception.py.
@@ -65,7 +68,10 @@ class Interoception(Module):
             1.0,
             "Felt shortage of energy (store minus satiety plus glucose dip)",
         ),
-        SignalSpec("intero.water_deficit", "normalized", 0.0, 1.0, "Felt shortage of water"),
+        SignalSpec("intero.water_deficit", "normalized", 0.0, 1.0, "Felt shortage of water (precision-weighted)"),
+        SignalSpec("intero.water_prediction", "normalized", 0.0, 1.0, "Predicted water deficit (learned level)"),
+        SignalSpec("intero.water_precision", "normalized", 0.0, 1.0, "Precision weight on water prediction error"),
+        SignalSpec("intero.water_error", "normalized", -1.0, 1.0, "Precision-weighted water prediction error"),
         SignalSpec("intero.thermal", "normalized", -1.0, 1.0, "Felt body temperature (- cold, + hot)"),
         SignalSpec("intero.sleep_pressure", "normalized", 0.0, 1.0, "Felt tiredness (homeostatic sleep pressure)"),
         SignalSpec("intero.circadian", "normalized", -1.0, 1.0, "Felt circadian alerting signal"),
@@ -178,6 +184,30 @@ class Interoception(Module):
             "Pain precision gained per unit norepinephrine vigilance (anxiety-induced hyperalgesia)",
             source="Rhudy & Meagher 2000: fear/anxiety moderate human pain reactivity",
         ),
+        ParamSpec(
+            "tau_water_prediction",
+            300.0,
+            "s",
+            30.0,
+            7200.0,
+            "Time constant of the learned water-deficit prediction (a standing thirst stops being news in minutes)",
+        ),
+        ParamSpec(
+            "water_precision_base",
+            0.8,
+            "",
+            0.0,
+            1.0,
+            "Water precision at rest (thirst onset registers strongly)",
+        ),
+        ParamSpec(
+            "w_water_precision_ne",
+            0.4,
+            "",
+            0.0,
+            1.0,
+            "Water precision gained per unit norepinephrine vigilance",
+        ),
         ParamSpec("seed", 1, "", 0, math.inf, "Random seed of the noise", source="run setting"),
     )
 
@@ -200,6 +230,9 @@ class Interoception(Module):
         tau_pain_prediction: float = 300.0,
         pain_precision_base: float = 0.7,
         w_pain_precision_ne: float = 0.5,
+        tau_water_prediction: float = 300.0,
+        water_precision_base: float = 0.8,
+        w_water_precision_ne: float = 0.4,
         seed: int = 1,
     ) -> None:
         self.resting_bpm = resting_bpm
@@ -219,9 +252,13 @@ class Interoception(Module):
         self.tau_pain_prediction = tau_pain_prediction
         self.pain_precision_base = pain_precision_base
         self.w_pain_precision_ne = w_pain_precision_ne
+        self.tau_water_prediction = tau_water_prediction
+        self.water_precision_base = water_precision_base
+        self.w_water_precision_ne = w_water_precision_ne
         self.seed = seed
         self.cardiac_prediction = 0.0
         self.pain_prediction = 0.0
+        self.water_prediction = 0.0
         # One random stream per channel, so adding a channel never changes the noise of the others.
         self._rngs = {c: random.Random(seed if c == "cardiac_arousal" else f"{seed}:{c}") for c in _CHANNELS}
 
@@ -230,6 +267,7 @@ class Interoception(Module):
             "rngs": {channel: rng.getstate() for channel, rng in self._rngs.items()},
             "cardiac_prediction": self.cardiac_prediction,
             "pain_prediction": self.pain_prediction,
+            "water_prediction": self.water_prediction,
         }
 
     def set_state(self, state: dict[str, Any]) -> None:
@@ -237,6 +275,7 @@ class Interoception(Module):
             self._rngs[channel].setstate(rng_state)
         self.cardiac_prediction = state.get("cardiac_prediction", 0.0)
         self.pain_prediction = state.get("pain_prediction", 0.0)
+        self.water_prediction = state.get("water_prediction", 0.0)
 
     def _sense(self, port: BusPort, channel: str, value: float, lo: float = 0.0, hi: float = 1.0) -> None:
         sensed = clamp(value + self._rngs[channel].gauss(0.0, self.noise), lo, hi)
@@ -248,6 +287,7 @@ class Interoception(Module):
         fed = clamp((port.read("soma.metabolism.insulin") - self.satiety_basal) / self.satiety_span)
         dip = clamp((self.dip_level - port.read("soma.metabolism.glucose")) / self.dip_span)
         energy = clamp(1.0 - reserve - self.w_satiety * fed + self.w_dip * dip)
+        ne = port.read("neuro.norepinephrine")
         # The cardiac channel carries the value/precision pair (ADR-0014): the
         # felt level is the prediction plus the precision-weighted error, so a
         # predicted elevation fades from awareness while vigilance amplifies
@@ -255,7 +295,7 @@ class Interoception(Module):
         sensed = clamp(
             (heart_rate - self.resting_bpm) / self.bpm_span + self._rngs["cardiac_arousal"].gauss(0.0, self.noise)
         )
-        precision = clamp(self.precision_base + self.w_precision_ne * port.read("neuro.norepinephrine"))
+        precision = clamp(self.precision_base + self.w_precision_ne * ne)
         error = precision * (sensed - self.cardiac_prediction)
         port.write("intero.cardiac_arousal", clamp(self.cardiac_prediction + error))
         port.write("intero.cardiac_prediction", clamp(self.cardiac_prediction))
@@ -263,7 +303,19 @@ class Interoception(Module):
         port.write("intero.cardiac_error", clamp(error, -1.0, 1.0))
         self.cardiac_prediction += (sensed - self.cardiac_prediction) * dt / self.tau_cardiac_prediction
         self._sense(port, "energy_deficit", energy)
-        self._sense(port, "water_deficit", 1.0 - port.read("soma.fluid.hydration"))
+        # The water channel carries the value/precision pair: a standing
+        # thirst stops being news while the deficit (and its drive) is fully
+        # felt at every moment.
+        sensed_water = clamp(
+            1.0 - port.read("soma.fluid.hydration") + self._rngs["water_deficit"].gauss(0.0, self.noise)
+        )
+        water_precision = clamp(self.water_precision_base + self.w_water_precision_ne * ne)
+        water_error = water_precision * (sensed_water - self.water_prediction)
+        port.write("intero.water_deficit", clamp(self.water_prediction + water_error))
+        port.write("intero.water_prediction", clamp(self.water_prediction))
+        port.write("intero.water_precision", water_precision)
+        port.write("intero.water_error", clamp(water_error, -1.0, 1.0))
+        self.water_prediction += (sensed_water - self.water_prediction) * dt / self.tau_water_prediction
         felt = (port.read("soma.thermo.core_temperature") - self.comfortable_core) / self.thermal_span
         self._sense(port, "thermal", felt, -1.0, 1.0)
         self._sense(port, "sleep_pressure", port.read("soma.sleep.pressure"))
@@ -271,7 +323,6 @@ class Interoception(Module):
         # The pain channel carries the same value/precision pair: a repeated
         # burst loses its error as the prediction absorbs it, and vigilance
         # amplifies what remains unpredicted (anxiety-induced hyperalgesia).
-        ne = port.read("neuro.norepinephrine")
         sensed_pain = clamp(port.read("soma.nociception.pain") + self._rngs["pain"].gauss(0.0, self.noise))
         pain_precision = clamp(self.pain_precision_base + self.w_pain_precision_ne * ne)
         pain_error = pain_precision * (sensed_pain - self.pain_prediction)
