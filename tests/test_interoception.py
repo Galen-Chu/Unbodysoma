@@ -129,3 +129,127 @@ def test_predicted_exertion_arouses_less_than_the_same_surprise():
 
     assert mean_arousal(60.0, 240.0) > mean_arousal(1500.0, 1800.0) + 0.08
     assert rec.column(PRED)[-1] > rec.column(PRED)[0] + 0.2  # the prediction learned the exertion level
+
+
+# -- the pain channel (batch 2b, second migration) -------------------------------
+
+
+PAIN = "intero.pain"
+PAIN_PRED = "intero.pain_prediction"
+PAIN_ERR = "intero.pain_error"
+
+
+class _PainBench(_Bench):
+    """The same bench, recording the pain channel; the script drives pain."""
+
+    def run_pain(self, seconds: float, pain_of_t, ne_of_t=lambda t: 0.0) -> list[tuple[float, ...]]:
+        trace = []
+        for i in range(round(seconds / self.DT)):
+            t = (i + 1) * self.DT
+            self.stim.write("soma.cardio.heart_rate", 60.0)
+            self.stim.write("soma.metabolism.energy_reserve", 0.8)
+            self.stim.write("soma.metabolism.glucose", 90.0)
+            self.stim.write("soma.metabolism.insulin", 8.0)
+            self.stim.write("soma.fluid.hydration", 0.9)
+            self.stim.write("soma.thermo.core_temperature", 37.0)
+            self.stim.write("soma.sleep.pressure", 0.2)
+            self.stim.write("soma.circadian.drive", 0.0)
+            self.stim.write("soma.nociception.pain", pain_of_t(t))
+            self.stim.write("neuro.norepinephrine", ne_of_t(t))
+            self.port.time = t
+            self.mod.step(self.DT, self.port)
+            self.bus.commit()
+            trace.append((t, self.bus.read(PAIN), self.bus.read(PAIN_PRED), self.bus.read(PAIN_ERR)))
+        return trace
+
+
+def test_tonic_pain_stops_being_news():
+    """A sustained ache: the first minute is news, the tenth is not — the
+    prediction absorbed the level while the felt pain stays vivid (pain
+    adapts in salience, not in intensity)."""
+    bench = _PainBench()
+    trace = bench.run_pain(12 * 60.0, lambda t: 0.5 if t >= 30.0 else 0.0)
+    early = max(at(trace, 3, 35.0, 95.0))
+    late = max(at(trace, 3, 9 * 60.0, 12 * 60.0))
+    assert early > 0.25  # the onset of the ache is unpredicted news
+    assert late < 0.08  # ten minutes on, it is mostly absorbed
+    felt_late = at(trace, 1, 11 * 60.0, 12 * 60.0)[0]
+    assert felt_late > 0.3  # ...while the ache itself is still felt
+    assert at(trace, 2, 11 * 60.0, 12 * 60.0)[0] == pytest.approx(felt_late, abs=0.08)
+
+
+def test_vigilance_amplifies_the_same_pain():
+    """Anxiety-induced hyperalgesia (Rhudy & Meagher 2000): the identical
+    nociceptive burst hurts more under vigilance."""
+    calm = _PainBench().run_pain(90.0, lambda t: 0.5 if 30.0 <= t < 45.0 else 0.0)
+    anxious = _PainBench().run_pain(90.0, lambda t: 0.5 if 30.0 <= t < 45.0 else 0.0, ne_of_t=lambda t: 0.8)
+    calm_peak = max(at(calm, 1, 31.0, 45.0))
+    anxious_peak = max(at(anxious, 1, 31.0, 45.0))
+    assert anxious_peak > calm_peak + 0.1  # the same burst, felt harder
+
+
+def test_novel_pain_captures_more_attention_than_expected_pain():
+    """The attention consumer (module level, both saliences scripted exactly
+    so the softmax is not on a cliff): the same felt pain, with a large
+    prediction error versus an absorbed one, holds noticeably more of the
+    broadcast against a standing hunger."""
+    from unbodysoma.core import SignalBus
+    from unbodysoma.psyche import Attention
+
+    def share_with(error: float) -> float:
+        bus = SignalBus()
+        mod = Attention()
+        port = BusPort(bus, mod.name, mod.writes)
+        stim = BusPort(
+            bus,
+            "bench",
+            (
+                "psyche.appraisal.threat",
+                "intero.pain",
+                "intero.pain_error",
+                "psyche.drive.hunger",
+                "psyche.drive.thirst",
+                "psyche.drive.thermal_discomfort",
+                "psyche.drive.sleepiness",
+            ),
+        )
+        bus.commit()
+        mod.setup(port)
+        dt = 0.1
+        for _ in range(100):  # let the shares settle
+            stim.write("psyche.appraisal.threat", 0.0)
+            stim.write("intero.pain", 0.45)
+            stim.write("intero.pain_error", error)
+            stim.write("psyche.drive.hunger", 0.5)
+            for key in ("psyche.drive.thirst", "psyche.drive.thermal_discomfort", "psyche.drive.sleepiness"):
+                stim.write(key, 0.0)
+            port.time += dt
+            mod.step(dt, port)
+            bus.commit()
+        return bus.read("psyche.attention.share_pain")
+
+    novel = share_with(0.35)
+    expected = share_with(0.03)
+    assert novel > expected + 0.2  # the same pain, novel, holds clearly more broadcast
+
+
+@pytest.mark.slow
+def test_a_sustained_injury_fades_from_attention_but_not_from_feeling():
+    """The closed loop, whole organism: a clamped ten-minute nociceptive
+    input. The error fades while the injury persists and the felt pain does
+    not (the attention-level contrast is pinned deterministically above —
+    the closed loop is not asked to balance a softmax on a cliff)."""
+    events = [WATER]
+    engine: Engine = build_minimal_human(events, seed=0, overrides={"soma.metabolism": {"initial_reserve": 0.35}})
+    engine.clamp("soma.nociception.pain", 0.45, start=300.0, end=900.0)  # constant input: no wind-up confound
+    rec = Recorder((PAIN, PAIN_ERR), every=1.0)
+    engine.observe(rec)
+    engine.run(1200.0)
+
+    def mean_between(key: str, lo: float, hi: float) -> float:
+        vals = [v for t, v in zip(rec.times(), rec.column(key), strict=True) if lo <= t < hi]
+        return sum(vals) / len(vals)
+
+    early_err, late_err = mean_between(PAIN_ERR, 320.0, 420.0), mean_between(PAIN_ERR, 780.0, 880.0)
+    assert abs(early_err) > abs(late_err) + 0.15  # the injury faded from the news
+    assert mean_between(PAIN, 780.0, 880.0) > 0.3  # while still being fully felt

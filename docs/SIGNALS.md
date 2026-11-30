@@ -51,7 +51,10 @@
 | `intero.cardiac_prediction` | normalized | [0, 1] | `interface.interoception` | —（預留） | Predicted cardiac activation (learned level) |
 | `intero.circadian` | normalized | [-1, 1] | `interface.interoception` | `psyche.drives` | Felt circadian alerting signal |
 | `intero.energy_deficit` | normalized | [0, 1] | `interface.interoception` | `psyche.drives`, `soma.neuro` | Felt shortage of energy (store minus satiety plus glucose dip) |
-| `intero.pain` | normalized | [0, 1] | `interface.interoception` | `psyche.action`, `psyche.affect`, `psyche.anticipation`, `psyche.attention`, `psyche.instrumental`, `psyche.memory`, `psyche.place_memory`, `soma.neuro` | Felt pain |
+| `intero.pain` | normalized | [0, 1] | `interface.interoception` | `psyche.action`, `psyche.affect`, `psyche.anticipation`, `psyche.attention`, `psyche.instrumental`, `psyche.memory`, `psyche.place_memory`, `soma.neuro` | Felt pain (precision-weighted) |
+| `intero.pain_error` | normalized | [-1, 1] | `interface.interoception` | `psyche.attention` | Precision-weighted pain prediction error |
+| `intero.pain_precision` | normalized | [0, 1] | `interface.interoception` | —（預留） | Precision weight on pain prediction error |
+| `intero.pain_prediction` | normalized | [0, 1] | `interface.interoception` | —（預留） | Predicted pain (learned level) |
 | `intero.sleep_pressure` | normalized | [0, 1] | `interface.interoception` | `psyche.drives`, `soma.neuro` | Felt tiredness (homeostatic sleep pressure) |
 | `intero.thermal` | normalized | [-1, 1] | `interface.interoception` | `psyche.drives`, `soma.neuro` | Felt body temperature (- cold, + hot) |
 | `intero.water_deficit` | normalized | [0, 1] | `interface.interoception` | `psyche.drives`, `soma.neuro` | Felt shortage of water |

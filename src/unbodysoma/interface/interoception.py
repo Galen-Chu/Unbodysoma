@@ -1,14 +1,22 @@
 """Interoception: the mind's (noisy, normalized) view of the body's internal state.
 
-The cardiac channel is the first landing of predictive coding in the interface
-(ADR-0014): alongside the felt level it publishes a running **prediction**, a
-**precision** weight, and the precision-weighted **prediction error**. The felt
-level is ``prediction + precision * (sensed - prediction)`` — a predicted heart
-rate stops registering (the exercise adaptation: sustained exertion is much
-less arousing than the same rate appearing unexpectedly), while vigilance
-raises precision and amplifies the same error (the anxiety over-read of
-cardiac signals, Paulus & Stein 2006). Anchors: Seth, Suzuki & Critchley
-(2012), Feldman & Friston (2010). Acceptance: tests/test_interoception.py.
+Predictive coding lives in the interface per ADR-0014, one channel at a
+time. Each migrated channel publishes, alongside the felt level, a running
+**prediction**, a **precision** weight, and the precision-weighted **prediction
+error**; the felt level is ``prediction + precision * (sensed - prediction)``.
+
+- **cardiac**: a predicted heart rate stops registering (the exercise
+  adaptation: sustained exertion is much less arousing than the same rate
+  appearing unexpectedly), while vigilance raises precision and amplifies the
+  same error (the anxiety over-read of cardiac signals, Paulus & Stein 2006).
+- **pain**: the same machinery — a repeated identical burst stops being news,
+  and vigilance amplifies the same nociceptive input (anxiety-induced
+  hyperalgesia, Rhudy & Meagher 2000). Peripheral sensitization (wind-up)
+  stays in the nociception module below; this layer is the central precision
+  on top of it.
+
+Anchors: Seth, Suzuki & Critchley (2012), Feldman & Friston (2010).
+Acceptance: tests/test_interoception.py.
 """
 
 from __future__ import annotations
@@ -61,7 +69,10 @@ class Interoception(Module):
         SignalSpec("intero.thermal", "normalized", -1.0, 1.0, "Felt body temperature (- cold, + hot)"),
         SignalSpec("intero.sleep_pressure", "normalized", 0.0, 1.0, "Felt tiredness (homeostatic sleep pressure)"),
         SignalSpec("intero.circadian", "normalized", -1.0, 1.0, "Felt circadian alerting signal"),
-        SignalSpec("intero.pain", "normalized", 0.0, 1.0, "Felt pain"),
+        SignalSpec("intero.pain", "normalized", 0.0, 1.0, "Felt pain (precision-weighted)"),
+        SignalSpec("intero.pain_prediction", "normalized", 0.0, 1.0, "Predicted pain (learned level)"),
+        SignalSpec("intero.pain_precision", "normalized", 0.0, 1.0, "Precision weight on pain prediction error"),
+        SignalSpec("intero.pain_error", "normalized", -1.0, 1.0, "Precision-weighted pain prediction error"),
     )
     writes = tuple(s.key for s in signal_specs)
     params = (
@@ -139,8 +150,33 @@ class Interoception(Module):
             "",
             0.0,
             1.0,
-            "Precision gained per unit norepinephrine vigilance (anxiety over-reads the heart)",
+            "Cardiac precision gained per unit norepinephrine vigilance (anxiety over-reads the heart)",
             source="Paulus & Stein 2006: anxious states amplify interoceptive signals",
+        ),
+        ParamSpec(
+            "tau_pain_prediction",
+            300.0,
+            "s",
+            30.0,
+            7200.0,
+            "Time constant of the learned pain prediction (tonic ache stops being news in minutes)",
+        ),
+        ParamSpec(
+            "pain_precision_base",
+            0.7,
+            "",
+            0.0,
+            1.0,
+            "Pain precision at rest (pain stays vivid: the base outranks the cardiac one)",
+        ),
+        ParamSpec(
+            "w_pain_precision_ne",
+            0.5,
+            "",
+            0.0,
+            1.0,
+            "Pain precision gained per unit norepinephrine vigilance (anxiety-induced hyperalgesia)",
+            source="Rhudy & Meagher 2000: fear/anxiety moderate human pain reactivity",
         ),
         ParamSpec("seed", 1, "", 0, math.inf, "Random seed of the noise", source="run setting"),
     )
@@ -161,6 +197,9 @@ class Interoception(Module):
         tau_cardiac_prediction: float = 240.0,
         precision_base: float = 0.6,
         w_precision_ne: float = 0.8,
+        tau_pain_prediction: float = 300.0,
+        pain_precision_base: float = 0.7,
+        w_pain_precision_ne: float = 0.5,
         seed: int = 1,
     ) -> None:
         self.resting_bpm = resting_bpm
@@ -177,8 +216,12 @@ class Interoception(Module):
         self.tau_cardiac_prediction = tau_cardiac_prediction
         self.precision_base = precision_base
         self.w_precision_ne = w_precision_ne
+        self.tau_pain_prediction = tau_pain_prediction
+        self.pain_precision_base = pain_precision_base
+        self.w_pain_precision_ne = w_pain_precision_ne
         self.seed = seed
         self.cardiac_prediction = 0.0
+        self.pain_prediction = 0.0
         # One random stream per channel, so adding a channel never changes the noise of the others.
         self._rngs = {c: random.Random(seed if c == "cardiac_arousal" else f"{seed}:{c}") for c in _CHANNELS}
 
@@ -186,12 +229,14 @@ class Interoception(Module):
         return {
             "rngs": {channel: rng.getstate() for channel, rng in self._rngs.items()},
             "cardiac_prediction": self.cardiac_prediction,
+            "pain_prediction": self.pain_prediction,
         }
 
     def set_state(self, state: dict[str, Any]) -> None:
         for channel, rng_state in state["rngs"].items():
             self._rngs[channel].setstate(rng_state)
         self.cardiac_prediction = state.get("cardiac_prediction", 0.0)
+        self.pain_prediction = state.get("pain_prediction", 0.0)
 
     def _sense(self, port: BusPort, channel: str, value: float, lo: float = 0.0, hi: float = 1.0) -> None:
         sensed = clamp(value + self._rngs[channel].gauss(0.0, self.noise), lo, hi)
@@ -223,4 +268,15 @@ class Interoception(Module):
         self._sense(port, "thermal", felt, -1.0, 1.0)
         self._sense(port, "sleep_pressure", port.read("soma.sleep.pressure"))
         self._sense(port, "circadian", port.read("soma.circadian.drive"), -1.0, 1.0)
-        self._sense(port, "pain", port.read("soma.nociception.pain"))
+        # The pain channel carries the same value/precision pair: a repeated
+        # burst loses its error as the prediction absorbs it, and vigilance
+        # amplifies what remains unpredicted (anxiety-induced hyperalgesia).
+        ne = port.read("neuro.norepinephrine")
+        sensed_pain = clamp(port.read("soma.nociception.pain") + self._rngs["pain"].gauss(0.0, self.noise))
+        pain_precision = clamp(self.pain_precision_base + self.w_pain_precision_ne * ne)
+        pain_error = pain_precision * (sensed_pain - self.pain_prediction)
+        port.write("intero.pain", clamp(self.pain_prediction + pain_error))
+        port.write("intero.pain_prediction", clamp(self.pain_prediction))
+        port.write("intero.pain_precision", pain_precision)
+        port.write("intero.pain_error", clamp(pain_error, -1.0, 1.0))
+        self.pain_prediction += (sensed_pain - self.pain_prediction) * dt / self.tau_pain_prediction

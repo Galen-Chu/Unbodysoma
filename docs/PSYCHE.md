@@ -44,7 +44,7 @@
 **目前的決定：A 起步，朝 B 演進。**
 
 - Phase 0–2 使用模組化設計，確保迴路完整、行為可解釋。
-- 每個模組的介面設計成可以被改寫為「預測 + 預測誤差 + 精確度」的形式（內感受的 value/precision 已於 2026-11-30 在心跳通道落地：`intero.cardiac_{prediction,precision,error}`，情感的喚起項改讀誤差——見 ARCHITECTURE.md §1 與 `tests/test_interoception.py`；其餘通道逐一遷移）。
+- 每個模組的介面設計成可以被改寫為「預測 + 預測誤差 + 精確度」的形式（內感受的 value/precision 已於 2026-11-30 在**心跳與痛覺**兩通道落地：`intero.{cardiac,pain}_{prediction,precision,error}`，情感喚起與注意力痛域改讀誤差——見 ARCHITECTURE.md §1 與 `tests/test_interoception.py`；其餘通道逐一遷移）。
 - Phase 5 起，逐一將模組替換為主動推論版本，並用同一組行為測試比較兩者。
 
 這個決定已於 2026-11-26 重新檢視：[ADR-0014](adr/0014-modular-primary-through-phase5.md)——模組化維持主架構至 Phase 5 結束，預測編碼由內感受介面滲透引入。

@@ -27,6 +27,7 @@ class Attention(Module):
     reads = (
         "psyche.appraisal.threat",
         "intero.pain",
+        "intero.pain_error",
         "psyche.drive.hunger",
         "psyche.drive.thirst",
         "psyche.drive.thermal_discomfort",
@@ -62,20 +63,32 @@ class Attention(Module):
             60.0,
             "Time constant of share changes",
         ),
+        ParamSpec(
+            "w_pain_error",
+            0.4,
+            "",
+            0.0,
+            1.0,
+            "Pain-domain salience gained per unit of unpredicted pain change (novel pain captures attention)",
+            source="orienting to surprise; consistent with the novelty term of arousal",
+        ),
     )
     state_fields = ("focus", "shares")
 
-    def __init__(self, temperature: float = 0.1, persistence: float = 0.5, tau: float = 1.0) -> None:
+    def __init__(
+        self, temperature: float = 0.1, persistence: float = 0.5, tau: float = 1.0, w_pain_error: float = 0.4
+    ) -> None:
         self.temperature = temperature
         self.persistence = persistence
         self.tau = tau
+        self.w_pain_error = w_pain_error
         self.focus = 0
         self.shares = {d: 1.0 / len(DOMAINS) for d in DOMAINS}
 
     def _salience(self, port: BusPort) -> dict[str, float]:
         return {
             "threat": port.read("psyche.appraisal.threat"),
-            "pain": port.read("intero.pain"),
+            "pain": port.read("intero.pain") + self.w_pain_error * abs(port.read("intero.pain_error")),
             "hunger": port.read("psyche.drive.hunger"),
             "thirst": port.read("psyche.drive.thirst"),
             "thermal": port.read("psyche.drive.thermal_discomfort"),

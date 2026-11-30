@@ -47,7 +47,10 @@
 | `noise` | 0.01 | normalized | [0, 1] | SD of interoceptive noise (inverse of interoceptive accuracy) | L0 toy value |
 | `tau_cardiac_prediction` | 240 | s | [30, 7200] | Time constant of the learned cardiac prediction (minutes-scale: exercise adapts, a missed beat does not) | calibrated: sustained exertion stops feeling novel within a few minutes |
 | `precision_base` | 0.6 | — | [0, 1] | Cardiac precision at rest (share of the prediction error that is felt) | L0 toy value |
-| `w_precision_ne` | 0.8 | — | [0, 1] | Precision gained per unit norepinephrine vigilance (anxiety over-reads the heart) | Paulus & Stein 2006: anxious states amplify interoceptive signals |
+| `w_precision_ne` | 0.8 | — | [0, 1] | Cardiac precision gained per unit norepinephrine vigilance (anxiety over-reads the heart) | Paulus & Stein 2006: anxious states amplify interoceptive signals |
+| `tau_pain_prediction` | 300 | s | [30, 7200] | Time constant of the learned pain prediction (tonic ache stops being news in minutes) | L0 toy value |
+| `pain_precision_base` | 0.7 | — | [0, 1] | Pain precision at rest (pain stays vivid: the base outranks the cardiac one) | L0 toy value |
+| `w_pain_precision_ne` | 0.5 | — | [0, 1] | Pain precision gained per unit norepinephrine vigilance (anxiety-induced hyperalgesia) | Rhudy & Meagher 2000: fear/anxiety moderate human pain reactivity |
 | `seed` | 1 | — | [0, ∞] | Random seed of the noise | run setting |
 
 ## `soma.circadian`
@@ -354,6 +357,7 @@
 | `temperature` | 0.1 | — | [0.01, 1] | Competition softness: small = winner-takes-most, large = evenly divided | L0 toy value |
 | `persistence` | 0.5 | — | [0, 5] | Salience bonus for the current focus, holding it against brief challengers | L0 toy value |
 | `tau` | 1 | s | [0.05, 60] | Time constant of share changes | L0 toy value |
+| `w_pain_error` | 0.4 | — | [0, 1] | Pain-domain salience gained per unit of unpredicted pain change (novel pain captures attention) | orienting to surprise; consistent with the novelty term of arousal |
 
 ## `psyche.action`
 
