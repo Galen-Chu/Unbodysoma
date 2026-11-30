@@ -22,6 +22,7 @@ class Affect(Module):
     rate_hz = 10.0
     reads = (
         "intero.cardiac_arousal",
+        "intero.cardiac_error",
         "intero.pain",
         "neuro.dopamine",
         "neuro.serotonin",
@@ -40,6 +41,15 @@ class Affect(Module):
     params = (
         ParamSpec("baseline_valence", 0.1, "normalized", -1.0, 1.0, "Valence with no threat or need (trait affect)"),
         ParamSpec("w_cardiac_arousal", 0.6, "", 0.0, 1.0, "Weight of felt cardiac activation in arousal"),
+        ParamSpec(
+            "w_cardiac_error_arousal",
+            0.4,
+            "",
+            0.0,
+            1.0,
+            "Arousal gained per unit of unpredicted cardiac change (a predicted surge arouses less)",
+            source="Seth 2012 interoceptive inference; Paulus & Stein 2006 anxiety over-read",
+        ),
         ParamSpec("w_threat_arousal", 0.4, "", 0.0, 1.0, "Weight of appraised threat in arousal"),
         ParamSpec("w_threat_valence", 0.9, "", 0.0, 2.0, "Valence lost per unit appraised threat"),
         ParamSpec("w_hunger_valence", 0.5, "", 0.0, 2.0, "Valence lost per unit hunger"),
@@ -86,6 +96,7 @@ class Affect(Module):
         self,
         baseline_valence: float = 0.1,
         w_cardiac_arousal: float = 0.6,
+        w_cardiac_error_arousal: float = 0.4,
         w_threat_arousal: float = 0.4,
         w_threat_valence: float = 0.9,
         w_hunger_valence: float = 0.5,
@@ -106,6 +117,7 @@ class Affect(Module):
     ) -> None:
         self.baseline_valence = baseline_valence
         self.w_cardiac_arousal = w_cardiac_arousal
+        self.w_cardiac_error_arousal = w_cardiac_error_arousal
         self.w_threat_arousal = w_threat_arousal
         self.w_threat_valence = w_threat_valence
         self.w_hunger_valence = w_hunger_valence
@@ -141,6 +153,7 @@ class Affect(Module):
         self.arousal_drift = ou_step(self.arousal_drift, dt, self.fluctuation_tau, self.arousal_sigma, self._rng)
         arousal_target = clamp(
             self.w_cardiac_arousal * port.read("intero.cardiac_arousal")
+            + self.w_cardiac_error_arousal * abs(port.read("intero.cardiac_error"))
             + self.w_threat_arousal * threat
             + self.w_pain_arousal * pain
             + self.w_novelty_arousal * port.read("psyche.habituation.novelty")

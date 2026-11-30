@@ -129,6 +129,7 @@ def test_each_sensory_channel_has_its_own_random_stream():
         "soma.nociception.pain": 0.0,
         "soma.metabolism.glucose": 90.0,
         "soma.metabolism.insulin": 8.0,
+        "neuro.norepinephrine": 0.0,
     }
 
     class Body(Module):
@@ -144,10 +145,13 @@ def test_each_sensory_channel_has_its_own_random_stream():
 
     engine = Engine()
     engine.add(Body())
+    # The cardiac channel is predictively coded (felt = prediction +
+    # precision * error), so its stream independence is checked through the
+    # water channel; cardiac itself is pinned by test_interoception.py.
     engine.add(Interoception(noise=0.01, seed=7))
-    recorder = Recorder(["intero.cardiac_arousal"], every=0.1)
+    recorder = Recorder(["intero.water_deficit"], every=0.1)
     engine.observe(recorder)
     engine.run(1.0)
-    expected = random.Random(7)
-    felt = recorder.column("intero.cardiac_arousal")[1:]
+    expected = random.Random("7:water_deficit")
+    felt = recorder.column("intero.water_deficit")[1:]
     assert felt == pytest.approx([0.5 + expected.gauss(0.0, 0.01) for _ in felt], abs=1e-12)

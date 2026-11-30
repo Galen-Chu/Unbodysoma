@@ -43,7 +43,7 @@ flowchart LR
     interface_exteroception -->|"food, in_shelter +2"| psyche_action
     interface_exteroception -->|"threat"| psyche_appraisal
     interface_interoception -->|"pain"| psyche_action
-    interface_interoception -->|"cardiac_arousal, pain"| psyche_affect
+    interface_interoception -->|"cardiac_arousal, cardiac_error +1"| psyche_affect
     interface_interoception -->|"pain"| psyche_anticipation
     interface_interoception -->|"pain"| psyche_attention
     interface_interoception -->|"circadian, energy_deficit +3"| psyche_drives
@@ -89,6 +89,7 @@ flowchart LR
     soma_endocrine -->|"endocrine.adrenaline"| soma_respiration
     soma_fluid -->|"fluid.hydration"| interface_interoception
     soma_metabolism -->|"metabolism.energy_reserve, metabolism.glucose +1"| interface_interoception
+    soma_neuro -->|"norepinephrine"| interface_interoception
     soma_neuro -->|"dopamine, serotonin"| psyche_affect
     soma_neuro -->|"norepinephrine"| psyche_appraisal
     soma_neuro -->|"relief"| psyche_conditioning
@@ -153,7 +154,7 @@ flowchart LR
     interface_exteroception -->|"threat"| psyche_appraisal
     interface_exteroception -->|"food_dir_x, food_dir_y +6"| psyche_navigation
     interface_interoception -->|"pain"| psyche_action
-    interface_interoception -->|"cardiac_arousal, pain"| psyche_affect
+    interface_interoception -->|"cardiac_arousal, cardiac_error +1"| psyche_affect
     interface_interoception -->|"pain"| psyche_anticipation
     interface_interoception -->|"pain"| psyche_attention
     interface_interoception -->|"circadian, energy_deficit +3"| psyche_drives
@@ -204,6 +205,7 @@ flowchart LR
     soma_endocrine -->|"endocrine.adrenaline"| soma_respiration
     soma_fluid -->|"fluid.hydration"| interface_interoception
     soma_metabolism -->|"metabolism.energy_reserve, metabolism.glucose +1"| interface_interoception
+    soma_neuro -->|"norepinephrine"| interface_interoception
     soma_neuro -->|"dopamine, serotonin"| psyche_affect
     soma_neuro -->|"norepinephrine"| psyche_appraisal
     soma_neuro -->|"relief"| psyche_conditioning

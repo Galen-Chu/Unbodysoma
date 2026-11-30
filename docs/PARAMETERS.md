@@ -45,6 +45,9 @@
 | `dip_span` | 20 | mg/dL | [5, 80] | Glucose drop below the dip level felt as maximal | L0 toy value |
 | `w_dip` | 0.5 | — | [0, 2] | Extra deficit per unit glucose dip (acute hunger beyond the store deficit) | L0 toy value |
 | `noise` | 0.01 | normalized | [0, 1] | SD of interoceptive noise (inverse of interoceptive accuracy) | L0 toy value |
+| `tau_cardiac_prediction` | 240 | s | [30, 7200] | Time constant of the learned cardiac prediction (minutes-scale: exercise adapts, a missed beat does not) | calibrated: sustained exertion stops feeling novel within a few minutes |
+| `precision_base` | 0.6 | — | [0, 1] | Cardiac precision at rest (share of the prediction error that is felt) | L0 toy value |
+| `w_precision_ne` | 0.8 | — | [0, 1] | Precision gained per unit norepinephrine vigilance (anxiety over-reads the heart) | Paulus & Stein 2006: anxious states amplify interoceptive signals |
 | `seed` | 1 | — | [0, ∞] | Random seed of the noise | run setting |
 
 ## `soma.circadian`
@@ -240,6 +243,7 @@
 |---|---|---|---|---|---|
 | `baseline_valence` | 0.1 | normalized | [-1, 1] | Valence with no threat or need (trait affect) | L0 toy value |
 | `w_cardiac_arousal` | 0.6 | — | [0, 1] | Weight of felt cardiac activation in arousal | L0 toy value |
+| `w_cardiac_error_arousal` | 0.4 | — | [0, 1] | Arousal gained per unit of unpredicted cardiac change (a predicted surge arouses less) | Seth 2012 interoceptive inference; Paulus & Stein 2006 anxiety over-read |
 | `w_threat_arousal` | 0.4 | — | [0, 1] | Weight of appraised threat in arousal | L0 toy value |
 | `w_threat_valence` | 0.9 | — | [0, 2] | Valence lost per unit appraised threat | L0 toy value |
 | `w_hunger_valence` | 0.5 | — | [0, 2] | Valence lost per unit hunger | L0 toy value |

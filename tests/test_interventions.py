@@ -13,6 +13,7 @@ THREAT = [Event(60.0, 90.0, "world.threat", 0.9)]
 KEYS = (
     "soma.cardio.heart_rate",
     "intero.cardiac_arousal",
+    "intero.cardiac_error",
     "psyche.affect.arousal",
     "psyche.affect.valence",
     "psyche.appraisal.threat",
@@ -39,8 +40,11 @@ def test_clamp_overrides_readers_only_inside_its_window():
     rec = record(engine, 30.0)
     assert window(rec, "soma.cardio.heart_rate", 10.0, 20.0) == pytest.approx([100.0] * 20)
     assert max(window(rec, "soma.cardio.heart_rate", 20.0, 30.0)) < 72.0  # back near resting after release
-    # Readers downstream did see the clamped value.
-    assert min(window(rec, "intero.cardiac_arousal", 11.0, 20.0)) > 0.3
+    # Readers downstream did see the clamped value: the cardiac channel is
+    # predictively coded, so the felt level is precision-weighted (0.24 for a
+    # fresh 0.4 step at rest precision) and the error signal carries the rest.
+    assert min(window(rec, "intero.cardiac_arousal", 11.0, 20.0)) > 0.15
+    assert min(window(rec, "intero.cardiac_error", 11.0, 20.0)) > 0.1
 
 
 def test_clamp_leaves_the_writers_internal_state_alone():

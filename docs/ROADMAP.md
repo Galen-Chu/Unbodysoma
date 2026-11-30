@@ -103,6 +103,7 @@
 - [x] 預測性調節（allostasis）— 2026-11-26，`psyche/anticipation.py`（晝夜小時輪廓學習＋下一小時預測：餐前飢餓閉環；Sterling 2012 錨點，`tests/test_anticipation.py`。網格層級的「危險時刻前回家」展示於 2026-11-27 經九探針量測後撤回——對照臂位置為結構吸引子、A/B 與同體對比皆不可隔離，見 PSYCHE §4.11）
 - [x] 主動推論的重新檢視與 ADR — 2026-11-26，[ADR-0014](adr/0014-modular-primary-through-phase5.md)：模組化維持主架構至 Phase 5 結束，預測編碼（value/precision）由內感受介面滲透；整體生成模型延至 Phase 6 前再評估
 - [x] 時譜時序狀態（線索爆發多巴胺）— 2026-11-27，獎賞制約軌道時譜化（12 條衰減痕跡級聯上的 TD 學習＋分解式多巴胺誤差：onset 承諾爆發、預期落空 dip；Grossberg & Schmajuk 1989／Ludvig 等 2008 錨點，`tests/test_conditioning.py` bench 驗收）
+- [x] 內感受 value/precision 介面（ADR-0014 首個滲透落點）— 2026-11-30，心跳通道發布 `prediction／precision／error` 三訊號（felt＝prediction＋precision·error），情感的喚起項改讀誤差——被預測的心跳不再成為新聞、警覺放大同一誤差（Seth 等 2012／Paulus & Stein 2006／Feldman & Friston 2010 錨點，`tests/test_interoception.py`）；其餘通道逐一遷移
 
 **完成情境：** 生物體在飢餓發生前預先覓食、在慣常的掠食者時段前離開開闊地；對照覓食理論（Charnov 1976，邊際值定理）與情景式記憶的行為數據。
 

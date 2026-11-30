@@ -45,7 +45,10 @@
 | `extero.water` | normalized | [0, 1] | `interface.exteroception` | `psyche.action` | Sensed water within reach |
 | `extero.water_dir_x` | normalized | [-1, 1] | `interface.exteroception` | `psyche.navigation` | Sensed direction to the nearest water (x) |
 | `extero.water_dir_y` | normalized | [-1, 1] | `interface.exteroception` | `psyche.navigation` | Sensed direction to the nearest water (y) |
-| `intero.cardiac_arousal` | normalized | [0, 1] | `interface.interoception` | `psyche.affect`, `soma.neuro` | Felt cardiac activation |
+| `intero.cardiac_arousal` | normalized | [0, 1] | `interface.interoception` | `psyche.affect`, `soma.neuro` | Felt cardiac activation (precision-weighted) |
+| `intero.cardiac_error` | normalized | [-1, 1] | `interface.interoception` | `psyche.affect` | Precision-weighted cardiac prediction error |
+| `intero.cardiac_precision` | normalized | [0, 1] | `interface.interoception` | —（預留） | Precision weight on cardiac prediction error |
+| `intero.cardiac_prediction` | normalized | [0, 1] | `interface.interoception` | —（預留） | Predicted cardiac activation (learned level) |
 | `intero.circadian` | normalized | [-1, 1] | `interface.interoception` | `psyche.drives` | Felt circadian alerting signal |
 | `intero.energy_deficit` | normalized | [0, 1] | `interface.interoception` | `psyche.drives`, `soma.neuro` | Felt shortage of energy (store minus satiety plus glucose dip) |
 | `intero.pain` | normalized | [0, 1] | `interface.interoception` | `psyche.action`, `psyche.affect`, `psyche.anticipation`, `psyche.attention`, `psyche.instrumental`, `psyche.memory`, `psyche.place_memory`, `soma.neuro` | Felt pain |
@@ -59,7 +62,7 @@
 | `motor.move_y` | normalized | [-1, 1] | `psyche.navigation` | `world.grid` | Movement command (y); length 1 = full speed |
 | `motor.sleeping` | indicator | [0, 1] | `psyche.action` | `psyche.drives`, `soma.cardio`, `soma.endocrine`, `soma.fluid`, `soma.metabolism`, `soma.respiration`, `soma.sleep` | 1 while asleep |
 | `neuro.dopamine` | normalized | [0, 1] | `soma.neuro` | `psyche.affect` | Dopamine: phasic reward from homeostatic relief |
-| `neuro.norepinephrine` | normalized | [0, 1] | `soma.neuro` | `psyche.appraisal` | Norepinephrine: vigilance |
+| `neuro.norepinephrine` | normalized | [0, 1] | `soma.neuro` | `interface.interoception`, `psyche.appraisal` | Norepinephrine: vigilance |
 | `neuro.relief` | normalized | [0, 1] | `soma.neuro` | `psyche.conditioning`, `psyche.instrumental` | Relief: homeostatic error falling below its slow baseline |
 | `neuro.serotonin` | normalized | [0, 1] | `soma.neuro` | `psyche.affect` | Serotonin: slow mood tone |
 | `psyche.action.p_drink` | probability | [0, 1] | `psyche.action` | —（預留） | Probability of choosing drink |

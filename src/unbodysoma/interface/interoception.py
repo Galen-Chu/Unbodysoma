@@ -1,4 +1,15 @@
-"""Interoception: the mind's (noisy, normalized) view of the body's internal state."""
+"""Interoception: the mind's (noisy, normalized) view of the body's internal state.
+
+The cardiac channel is the first landing of predictive coding in the interface
+(ADR-0014): alongside the felt level it publishes a running **prediction**, a
+**precision** weight, and the precision-weighted **prediction error**. The felt
+level is ``prediction + precision * (sensed - prediction)`` — a predicted heart
+rate stops registering (the exercise adaptation: sustained exertion is much
+less arousing than the same rate appearing unexpectedly), while vigilance
+raises precision and amplifies the same error (the anxiety over-read of
+cardiac signals, Paulus & Stein 2006). Anchors: Seth, Suzuki & Critchley
+(2012), Feldman & Friston (2010). Acceptance: tests/test_interoception.py.
+"""
 
 from __future__ import annotations
 
@@ -15,7 +26,9 @@ class Interoception(Module):
     """Maps raw physiological variables to normalized [0, 1] interoceptive signals.
 
     The psyche layer never reads ``soma.*`` directly; it only sees these
-    signals, which is where interoceptive precision and bias will live later.
+    signals. The cardiac channel additionally carries the value/precision
+    pair of interoceptive predictive coding; the other channels migrate one
+    at a time (ADR-0014).
     """
 
     name = "interface.interoception"
@@ -30,9 +43,13 @@ class Interoception(Module):
         "soma.sleep.pressure",
         "soma.circadian.drive",
         "soma.nociception.pain",
+        "neuro.norepinephrine",
     )
     signal_specs = (
-        SignalSpec("intero.cardiac_arousal", "normalized", 0.0, 1.0, "Felt cardiac activation"),
+        SignalSpec("intero.cardiac_arousal", "normalized", 0.0, 1.0, "Felt cardiac activation (precision-weighted)"),
+        SignalSpec("intero.cardiac_prediction", "normalized", 0.0, 1.0, "Predicted cardiac activation (learned level)"),
+        SignalSpec("intero.cardiac_precision", "normalized", 0.0, 1.0, "Precision weight on cardiac prediction error"),
+        SignalSpec("intero.cardiac_error", "normalized", -1.0, 1.0, "Precision-weighted cardiac prediction error"),
         SignalSpec(
             "intero.energy_deficit",
             "normalized",
@@ -99,6 +116,32 @@ class Interoception(Module):
         ParamSpec(
             "noise", 0.01, "normalized", 0.0, 1.0, "SD of interoceptive noise (inverse of interoceptive accuracy)"
         ),
+        ParamSpec(
+            "tau_cardiac_prediction",
+            240.0,
+            "s",
+            30.0,
+            7200.0,
+            "Time constant of the learned cardiac prediction (minutes-scale: exercise adapts, a missed beat does not)",
+            source="calibrated: sustained exertion stops feeling novel within a few minutes",
+        ),
+        ParamSpec(
+            "precision_base",
+            0.6,
+            "",
+            0.0,
+            1.0,
+            "Cardiac precision at rest (share of the prediction error that is felt)",
+        ),
+        ParamSpec(
+            "w_precision_ne",
+            0.8,
+            "",
+            0.0,
+            1.0,
+            "Precision gained per unit norepinephrine vigilance (anxiety over-reads the heart)",
+            source="Paulus & Stein 2006: anxious states amplify interoceptive signals",
+        ),
         ParamSpec("seed", 1, "", 0, math.inf, "Random seed of the noise", source="run setting"),
     )
 
@@ -115,6 +158,9 @@ class Interoception(Module):
         dip_span: float = 20.0,
         w_dip: float = 0.5,
         noise: float = 0.01,
+        tau_cardiac_prediction: float = 240.0,
+        precision_base: float = 0.6,
+        w_precision_ne: float = 0.8,
         seed: int = 1,
     ) -> None:
         self.resting_bpm = resting_bpm
@@ -128,16 +174,24 @@ class Interoception(Module):
         self.dip_span = dip_span
         self.w_dip = w_dip
         self.noise = noise
+        self.tau_cardiac_prediction = tau_cardiac_prediction
+        self.precision_base = precision_base
+        self.w_precision_ne = w_precision_ne
         self.seed = seed
+        self.cardiac_prediction = 0.0
         # One random stream per channel, so adding a channel never changes the noise of the others.
         self._rngs = {c: random.Random(seed if c == "cardiac_arousal" else f"{seed}:{c}") for c in _CHANNELS}
 
     def get_state(self) -> dict[str, Any]:
-        return {"rngs": {channel: rng.getstate() for channel, rng in self._rngs.items()}}
+        return {
+            "rngs": {channel: rng.getstate() for channel, rng in self._rngs.items()},
+            "cardiac_prediction": self.cardiac_prediction,
+        }
 
     def set_state(self, state: dict[str, Any]) -> None:
         for channel, rng_state in state["rngs"].items():
             self._rngs[channel].setstate(rng_state)
+        self.cardiac_prediction = state.get("cardiac_prediction", 0.0)
 
     def _sense(self, port: BusPort, channel: str, value: float, lo: float = 0.0, hi: float = 1.0) -> None:
         sensed = clamp(value + self._rngs[channel].gauss(0.0, self.noise), lo, hi)
@@ -149,7 +203,20 @@ class Interoception(Module):
         fed = clamp((port.read("soma.metabolism.insulin") - self.satiety_basal) / self.satiety_span)
         dip = clamp((self.dip_level - port.read("soma.metabolism.glucose")) / self.dip_span)
         energy = clamp(1.0 - reserve - self.w_satiety * fed + self.w_dip * dip)
-        self._sense(port, "cardiac_arousal", (heart_rate - self.resting_bpm) / self.bpm_span)
+        # The cardiac channel carries the value/precision pair (ADR-0014): the
+        # felt level is the prediction plus the precision-weighted error, so a
+        # predicted elevation fades from awareness while vigilance amplifies
+        # what remains unpredicted.
+        sensed = clamp(
+            (heart_rate - self.resting_bpm) / self.bpm_span + self._rngs["cardiac_arousal"].gauss(0.0, self.noise)
+        )
+        precision = clamp(self.precision_base + self.w_precision_ne * port.read("neuro.norepinephrine"))
+        error = precision * (sensed - self.cardiac_prediction)
+        port.write("intero.cardiac_arousal", clamp(self.cardiac_prediction + error))
+        port.write("intero.cardiac_prediction", clamp(self.cardiac_prediction))
+        port.write("intero.cardiac_precision", precision)
+        port.write("intero.cardiac_error", clamp(error, -1.0, 1.0))
+        self.cardiac_prediction += (sensed - self.cardiac_prediction) * dt / self.tau_cardiac_prediction
         self._sense(port, "energy_deficit", energy)
         self._sense(port, "water_deficit", 1.0 - port.read("soma.fluid.hydration"))
         felt = (port.read("soma.thermo.core_temperature") - self.comfortable_core) / self.thermal_span
