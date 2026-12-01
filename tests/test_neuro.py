@@ -23,7 +23,7 @@ HT = "neuro.serotonin"
 NE = "neuro.norepinephrine"
 VALENCE = "psyche.affect.valence"
 THREAT = "psyche.appraisal.threat"
-KEYS = (DA, HT, NE, VALENCE, THREAT, "motor.eating")
+KEYS = (DA, HT, NE, VALENCE, THREAT, "motor.eating", "neuro.relief", "intero.energy_deficit")
 
 
 def run_events(
@@ -57,6 +57,23 @@ def sated_meal() -> Recorder:
 
 
 # -- dopamine: reward as relief ---------------------------------------------
+
+
+def test_a_drink_relieves_even_while_hungry():
+    """Relief is per-channel (Seth & Friston 2016: emotion as interoceptive
+    prediction error): a drink pulls the water deficit below its standing
+    prediction and dopamine bursts — even though the organism has not eaten
+    and the energy channel never moves."""
+    rec = run_events(
+        [Event(600.0, 1e9, "world.water_available", 1.0)],
+        1500.0,
+        {"soma.fluid": {"initial_hydration": 0.3}},
+    )
+    relief = window(rec, "neuro.relief", 600.0, 1200.0)
+    energy = window(rec, "intero.energy_deficit", 600.0, 1200.0)
+    assert max(window(rec, DA, 600.0, 1200.0)) > 0.9  # the drink peaks the axis
+    assert max(relief) > 0.05  # carried by the water channel's prediction error
+    assert max(energy) - min(energy) < 0.08  # ...with the energy channel near-flat
 
 
 def test_hungry_meal_bursts_dopamine(hungry_meal: Recorder):

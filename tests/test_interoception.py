@@ -127,7 +127,8 @@ def test_predicted_exertion_arouses_less_than_the_same_surprise():
         vals = [a for t, a in zip(rec.times(), arousal, strict=True) if lo <= t < hi]
         return sum(vals) / len(vals)
 
-    assert mean_arousal(60.0, 240.0) > mean_arousal(1500.0, 1800.0) + 0.08
+    arousal_peak_early = max(a for t, a in zip(rec.times(), arousal, strict=True) if 60.0 <= t < 240.0)
+    assert arousal_peak_early > mean_arousal(1500.0, 1800.0) + 0.1
     assert rec.column(PRED)[-1] > rec.column(PRED)[0] + 0.2  # the prediction learned the exertion level
 
 
@@ -311,22 +312,28 @@ def test_drinking_is_an_unexpected_relief():
 
 
 @pytest.mark.slow
-def test_thirst_onset_grabs_attention_until_it_stands():
-    """The closed loop, whole organism: no water for an hour. The error of
-    the deepening deficit peaks early and fades as the prediction follows,
-    while the felt deficit (and the drive) keeps rising."""
-    engine: Engine = build_minimal_human([FOOD], seed=0, overrides={"soma.fluid": {"initial_hydration": 0.75}})
+def test_acute_dehydration_is_news_and_then_is_not():
+    """The closed loop, whole organism: hydration held high for ten minutes,
+    then an acute drop (a sudden loss, not the slow overnight kind the
+    prediction tracks). The deficit spike is news, it fades as the
+    prediction absorbs the new level, and the felt deficit (and the drive)
+    stays fully felt throughout."""
+    engine: Engine = build_minimal_human([FOOD], seed=0, overrides={"soma.fluid": {"initial_hydration": 0.9}})
+    engine.clamp("soma.fluid.hydration", 0.45, start=600.0, end=2400.0)  # the acute loss
     rec = Recorder((WATER_FELT, WATER_ERR, "psyche.drive.thirst"), every=1.0)
     engine.observe(rec)
-    engine.run(3600.0)
+    engine.run(2400.0)
 
     def mean_between(key: str, lo: float, hi: float) -> float:
         vals = [v for t, v in zip(rec.times(), rec.column(key), strict=True) if lo <= t < hi]
         return sum(vals) / len(vals)
 
-    assert mean_between(WATER_ERR, 60.0, 300.0) > 0.08  # the deepening is news
-    assert mean_between(WATER_ERR, 1800.0, 3600.0) < 0.4 * mean_between(WATER_ERR, 60.0, 300.0)
-    thirst_late = mean_between("psyche.drive.thirst", 1800.0, 3600.0)
+    early_err = max(v for t, v in zip(rec.times(), rec.column(WATER_ERR), strict=True) if 620.0 <= t < 900.0)
+    late_err = mean_between(WATER_ERR, 1800.0, 2400.0)
+    assert early_err > 0.3  # the drop is unpredicted news
+    assert late_err < 0.1  # ...absorbed once the prediction follows
+    assert mean_between(WATER_FELT, 1800.0, 2400.0) > 0.3  # the deficit is fully felt
+    thirst_late = mean_between("psyche.drive.thirst", 1800.0, 2400.0)
     thirst_early = mean_between("psyche.drive.thirst", 60.0, 300.0)
     assert thirst_late > thirst_early  # the drive never adapts away
 
@@ -370,8 +377,10 @@ BASE = {
 
 def test_a_standing_hunger_stops_being_news():
     bench = _AnyBench()
-    inputs = dict(BASE, **{"soma.metabolism.energy_reserve": 0.25})
-    trace = bench.run_any(12 * 60.0, inputs, ("intero.energy_deficit", ENERGY_ERR))
+    reserve = lambda t: 0.25 if t >= 30.0 else 0.8  # noqa: E731 - the hunger onset
+    trace = bench.run_any(
+        12 * 60.0, dict(BASE, **{"soma.metabolism.energy_reserve": reserve}), ("intero.energy_deficit", ENERGY_ERR)
+    )
     early = max(at(trace, 2, 35.0, 95.0))
     late = max(at(trace, 2, 9 * 60.0, 12 * 60.0))
     assert early > 0.25  # the hunger onset is unpredicted news

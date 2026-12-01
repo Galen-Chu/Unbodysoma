@@ -78,7 +78,7 @@
 | `motor.sleeping` | indicator | [0, 1] | `psyche.action` | `psyche.drives`, `soma.cardio`, `soma.endocrine`, `soma.fluid`, `soma.metabolism`, `soma.respiration`, `soma.sleep` | 1 while asleep |
 | `neuro.dopamine` | normalized | [0, 1] | `soma.neuro` | `psyche.affect` | Dopamine: phasic reward from homeostatic relief |
 | `neuro.norepinephrine` | normalized | [0, 1] | `soma.neuro` | `interface.interoception`, `psyche.appraisal` | Norepinephrine: vigilance |
-| `neuro.relief` | normalized | [0, 1] | `soma.neuro` | `psyche.conditioning`, `psyche.instrumental` | Relief: homeostatic error falling below its slow baseline |
+| `neuro.relief` | normalized | [0, 1] | `soma.neuro` | `psyche.conditioning`, `psyche.instrumental` | Relief: interoceptive prediction error (deficit below prediction) |
 | `neuro.serotonin` | normalized | [0, 1] | `soma.neuro` | `psyche.affect` | Serotonin: slow mood tone |
 | `psyche.action.p_drink` | probability | [0, 1] | `psyche.action` | —（預留） | Probability of choosing drink |
 | `psyche.action.p_eat` | probability | [0, 1] | `psyche.action` | —（預留） | Probability of choosing eat |

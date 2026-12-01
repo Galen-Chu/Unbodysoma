@@ -188,14 +188,19 @@ class _TimingBench:
                 "world.stimulus_b",
                 "world.damage",
                 "intero.energy_deficit",
+                "intero.energy_prediction",
                 "intero.water_deficit",
+                "intero.water_prediction",
                 "intero.thermal",
+                "intero.thermal_prediction",
                 "intero.sleep_pressure",
+                "intero.sleep_prediction",
                 "intero.pain",
                 "intero.cardiac_arousal",
                 "psyche.appraisal.threat",
             ),
         )
+        self.water_prediction = 0.0
         self.bus.commit()
         self.cond.setup(self.cond_port)
         self.neuro.setup(self.neuro_port)
@@ -233,6 +238,14 @@ class _TimingBench:
             ):
                 self.stim.write(key, 0.0)
             self.stim.write("intero.water_deficit", deficit)
+            # The neuromodulation module now reads channel-level predictions:
+            # the bench tracks the water prediction the way interoception
+            # would (tau = 300 s behind the scripted deficit).
+            self.water_prediction += (deficit - self.water_prediction) * self.DT / 300.0
+            self.stim.write("intero.water_prediction", self.water_prediction)
+            self.stim.write("intero.energy_prediction", 0.0)
+            self.stim.write("intero.thermal_prediction", 0.0)
+            self.stim.write("intero.sleep_prediction", 0.0)
             self.neuro_port.time = t
             self.neuro.step(self.DT, self.neuro_port)
             self.cond_port.time = t

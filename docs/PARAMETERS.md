@@ -51,10 +51,10 @@
 | `tau_pain_prediction` | 300 | s | [30, 7200] | Time constant of the learned pain prediction (tonic ache stops being news in minutes) | L0 toy value |
 | `pain_precision_base` | 0.7 | — | [0, 1] | Pain precision at rest (pain stays vivid: the base outranks the cardiac one) | L0 toy value |
 | `w_pain_precision_ne` | 0.5 | — | [0, 1] | Pain precision gained per unit norepinephrine vigilance (anxiety-induced hyperalgesia) | Rhudy & Meagher 2000: fear/anxiety moderate human pain reactivity |
-| `tau_water_prediction` | 300 | s | [30, 7200] | Time constant of the learned water-deficit prediction (a standing thirst stops being news in minutes) | L0 toy value |
+| `tau_water_prediction` | 120 | s | [30, 7200] | Time constant of the learned water-deficit prediction (a standing thirst stops being news in minutes) | L0 toy value |
 | `water_precision_base` | 0.8 | — | [0, 1] | Water precision at rest (thirst onset registers strongly) | L0 toy value |
 | `w_water_precision_ne` | 0.4 | — | [0, 1] | Water precision gained per unit norepinephrine vigilance | L0 toy value |
-| `tau_energy_prediction` | 300 | s | [30, 7200] | Time constant of the learned energy-deficit prediction (a standing hunger stops being news in minutes) | L0 toy value |
+| `tau_energy_prediction` | 120 | s | [30, 7200] | Time constant of the learned energy-deficit prediction (a standing hunger stops being news in minutes) | L0 toy value |
 | `energy_precision_base` | 0.8 | — | [0, 1] | Energy precision at rest (a glucose dip registers strongly) | L0 toy value |
 | `w_energy_precision_ne` | 0.4 | — | [0, 1] | Energy precision gained per unit norepinephrine vigilance | L0 toy value |
 | `tau_thermal_prediction` | 300 | s | [30, 7200] | Time constant of the learned thermal prediction (a cold onset stops being news in minutes) | L0 toy value |
@@ -227,10 +227,10 @@
 | `w_water` | 0.3 | — | [0, 1] | Weight of felt water deficit in the total homeostatic error | L0 toy value |
 | `w_thermal` | 0.15 | — | [0, 1] | Weight of felt thermal discomfort (cold or hot) in the error | L0 toy value |
 | `w_sleep` | 0.15 | — | [0, 1] | Weight of felt sleep pressure in the error | L0 toy value |
-| `tau_error_fast` | 10 | s | [0.5, 120] | Low-pass of the error for the relief estimate | calibrated: seconds-scale, so felt noise does not read as relief |
-| `tau_error_slow` | 300 | s | [30, 3600] | Baseline the relief is measured against (the slow trailing average) | calibrated: relief during a meal outlasts the bites but not the afternoon |
+| `relief_gain` | 2 | — | [0.5, 5] | Scale of the interoceptive prediction errors feeding relief | calibrated 2026-11-30: restores the pre-migration relief magnitude |
+| `tau_error_fast` | 10 | s | [0.5, 120] | Low-pass of the relief estimate (the channel predictions carry the slow baseline) | calibrated: seconds-scale, so felt noise does not read as relief |
 | `dopamine_baseline` | 0.5 | normalized | [0, 1] | Tonic dopamine with no relief and no loss | L0 toy value |
-| `dopamine_gain` | 10 | — | [0, 50] | Dopamine rise per unit relief (error recently removed) | calibrated: a hungry meal peaks the axis, a sated one barely lifts it |
+| `dopamine_gain` | 10 | — | [0, 50] | Dopamine rise per unit relief (error recently removed) | calibrated: a hungry meal peaks the axis (gain restored to 10 after the relief_gain rescale) |
 | `tau_dopamine` | 1.5 | s | [0.05, 60] | Time constant of the phasic dopamine response | L0 toy value |
 | `serotonin_baseline` | 0.5 | normalized | [0, 1] | Serotonin tone with no pain and no deficit | L0 toy value |
 | `w_pain_serotonin` | 0.8 | — | [0, 2] | Serotonin lost per unit sustained felt pain | L0 toy value |
@@ -334,7 +334,7 @@
 
 | 參數 | 預設值 | 單位 | 有效範圍 | 說明 | 來源 |
 |---|---|---|---|---|---|
-| `learn_rate` | 0.01 | 1/s | [0, 1] | Value change per second of unit eligibility and unit outcome | calibrated: a meal lifts the value of eating, a day without reinforcement forgets it |
+| `learn_rate` | 0.03 | 1/s | [0, 1] | Value change per second of unit eligibility and unit outcome | calibrated: a meal lifts the value of eating, a day without reinforcement forgets it |
 | `tau_eligibility` | 20 | s | [1, 600] | Time constant of the eligibility trace after the action ends | seconds-scale credit assignment (the trace bridges action to delayed outcome) |
 | `tau_forgetting` | 1800 | s | [60, 86400] | Time constant of value decay without reinforcement (extinction) | L0 toy value |
 | `w_pain` | 1 | — | [0, 5] | Punishing strength of rising pain, relative to the rewarding strength of relief | L0 toy value |

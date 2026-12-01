@@ -223,7 +223,7 @@ class Interoception(Module):
         ),
         ParamSpec(
             "tau_water_prediction",
-            300.0,
+            120.0,
             "s",
             30.0,
             7200.0,
@@ -247,7 +247,7 @@ class Interoception(Module):
         ),
         ParamSpec(
             "tau_energy_prediction",
-            300.0,
+            120.0,
             "s",
             30.0,
             7200.0,
@@ -340,10 +340,10 @@ class Interoception(Module):
         tau_pain_prediction: float = 300.0,
         pain_precision_base: float = 0.7,
         w_pain_precision_ne: float = 0.5,
-        tau_water_prediction: float = 300.0,
+        tau_water_prediction: float = 120.0,
         water_precision_base: float = 0.8,
         w_water_precision_ne: float = 0.4,
-        tau_energy_prediction: float = 300.0,
+        tau_energy_prediction: float = 120.0,
         energy_precision_base: float = 0.8,
         w_energy_precision_ne: float = 0.4,
         tau_thermal_prediction: float = 300.0,
@@ -387,17 +387,22 @@ class Interoception(Module):
         # One random stream per channel, so adding a channel never changes the noise of the others.
         self._rngs = {c: random.Random(seed if c == "cardiac_arousal" else f"{seed}:{c}") for c in _CHANNELS}
         self.predictions = {c: 0.0 for c in _PREDICTED}
+        self._ticks = 0  # the first two ticks seed every prediction at its current level:
+        # on tick 1 the double-buffered bus still reads all zeros (writes
+        # commit at tick end), so seeding waits for the first real inputs.
 
     def get_state(self) -> dict[str, Any]:
         return {
             "rngs": {channel: rng.getstate() for channel, rng in self._rngs.items()},
             "predictions": dict(self.predictions),
+            "ticks": self._ticks,
         }
 
     def set_state(self, state: dict[str, Any]) -> None:
         for channel, rng_state in state["rngs"].items():
             self._rngs[channel].setstate(rng_state)
         self.predictions.update(state.get("predictions", {}))
+        self._ticks = state.get("ticks", 2 if state.get("warmed", False) else 0)
 
     def _sense(self, port: BusPort, channel: str, value: float, lo: float = 0.0, hi: float = 1.0) -> None:
         sensed = clamp(value + self._rngs[channel].gauss(0.0, self.noise), lo, hi)
@@ -419,6 +424,9 @@ class Interoception(Module):
         """Publish the value/precision triplet of one channel and update its prediction."""
         sensed = clamp(raw + self._rngs[channel].gauss(0.0, self.noise), lo, hi)
         prediction = self.predictions[channel]
+        if self._ticks < 2:
+            self.predictions[channel] = sensed  # start calibrated: no startup reads as surprise
+            return
         precision = clamp(base + w_ne * ne)
         error = precision * (sensed - prediction)
         prefix = _PREDICTED[channel]
@@ -430,6 +438,7 @@ class Interoception(Module):
 
     def step(self, dt: float, port: BusPort) -> None:
         heart_rate = port.read("soma.cardio.heart_rate")
+
         reserve = port.read("soma.metabolism.energy_reserve")
         fed = clamp((port.read("soma.metabolism.insulin") - self.satiety_basal) / self.satiety_span)
         dip = clamp((self.dip_level - port.read("soma.metabolism.glucose")) / self.dip_span)
@@ -502,3 +511,4 @@ class Interoception(Module):
             self.w_pain_precision_ne,
             ne,
         )
+        self._ticks += 1

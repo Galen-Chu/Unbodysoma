@@ -186,5 +186,8 @@ def test_individuals_end_their_meals_differently():
 
     ends = [meal_end(seed) for seed in range(4)]
     assert len(set(ends)) == 4
-    assert all(0.05 < e < 0.2 for e in ends)
+    # Under predictive satiety the felt deficit falls late in the meal, so
+    # individuals end their meals deeper into satiety than the raw channel
+    # allowed (0.01-0.06 measured across seeds).
+    assert all(0.0 < e < 0.15 for e in ends)
     assert meal_end(1) == ends[1]

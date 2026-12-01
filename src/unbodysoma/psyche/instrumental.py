@@ -38,8 +38,11 @@ class Instrumental(Module):
     params = (
         ParamSpec(
             "learn_rate",
-            0.01,
+            0.03,
             "1/s",
+            # re-calibrated 2026-11-30: relief became a per-channel prediction
+            # error whose time integral is smaller than the old two-filter
+            # difference; alpha scales to keep meals rewarding.
             0.0,
             1.0,
             "Value change per second of unit eligibility and unit outcome",
@@ -84,7 +87,7 @@ class Instrumental(Module):
 
     def __init__(
         self,
-        learn_rate: float = 0.01,
+        learn_rate: float = 0.03,
         tau_eligibility: float = 20.0,
         tau_forgetting: float = 1800.0,
         w_pain: float = 1.0,
