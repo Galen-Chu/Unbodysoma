@@ -153,6 +153,7 @@ flowchart LR
     interface_exteroception -->|"food, in_shelter +2"| psyche_action
     interface_exteroception -->|"threat"| psyche_appraisal
     interface_exteroception -->|"food_dir_x, food_dir_y +6"| psyche_navigation
+    interface_exteroception -->|"food_dir_x, food_dir_y +4"| psyche_place_memory
     interface_interoception -->|"pain"| psyche_action
     interface_interoception -->|"cardiac_arousal, cardiac_error +1"| psyche_affect
     interface_interoception -->|"pain"| psyche_anticipation
@@ -195,7 +196,7 @@ flowchart LR
     psyche_instrumental -->|"instrumental.value_drink, instrumental.value_eat +6"| psyche_action
     psyche_memory -->|"memory.mood_congruence"| psyche_affect
     psyche_navigation -->|"move_x, move_y"| world_grid
-    psyche_place_memory -->|"place_memory.avoid_x, place_memory.avoid_y"| psyche_navigation
+    psyche_place_memory -->|"place_memory.avoid_x, place_memory.avoid_y +2"| psyche_navigation
     soma_cardio -->|"cardio.heart_rate"| interface_interoception
     soma_circadian -->|"circadian.drive"| interface_interoception
     soma_circadian -->|"circadian.clock_hour"| psyche_anticipation

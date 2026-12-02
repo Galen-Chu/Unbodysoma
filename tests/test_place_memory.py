@@ -30,7 +30,20 @@ class _Bench:
         self.bus = SignalBus()
         self.mod = PlaceMemory(**params)
         self.module_port = BusPort(self.bus, self.mod.name, self.mod.writes)
-        self.stim = BusPort(self.bus, "bench", POSITIONS + ("intero.pain",))
+        self.stim = BusPort(
+            self.bus,
+            "bench",
+            POSITIONS
+            + (
+                "intero.pain",
+                "extero.food_dir_x",
+                "extero.food_dir_y",
+                "extero.water_dir_x",
+                "extero.water_dir_y",
+                "extero.shelter_dir_x",
+                "extero.shelter_dir_y",
+            ),
+        )
         self.bus.commit()
 
     def run(self, x: float, y: float, pain: float, seconds: float, dt: float = 0.1) -> None:
@@ -108,7 +121,7 @@ def test_it_learns_to_feed_where_it_does_not_hurt():
             )
             if e > 0.5
         ]
-        return sum(eating) / len(eating)
+        return sum(eating) / len(eating) if eating else 0.0
 
     assert max(normal.column(DANGER)) > 0.5  # the north-west patch is remembered as dangerous
     assert feeding_share_near(amnesic, 6.0, 6.0) > 0.3  # the amnesic twin still feeds there
@@ -118,3 +131,68 @@ def test_it_learns_to_feed_where_it_does_not_hurt():
     # against 1.0 for the twin - at least 20 % less feeding at the dangerous
     # patch.
     assert feeding_share_near(normal, 6.0, 6.0) < 0.8 * feeding_share_near(amnesic, 6.0, 6.0)  # it shifted away
+
+
+def test_the_map_routes_the_planned_direction_around_known_danger():
+    """The mechanism, deterministic (bench): a danger mass ahead and a clean
+    flank - the planned direction points away from the mass while the direct
+    route is dirty, and equals the goal when it is clean. (The behavioral
+    advantage could not be demonstrated: across three world geometries -
+    guarded patch, wide band, hazard wall - the reactive layer's capped
+    repulsion already slides around or through, with the torus supplying the
+    detour; measured 2026-12-01, exposures 0.000-0.017 for both arms. The
+    planning half exists and is sound; worlds that structurally require it -
+    dead ends, non-toroidal maps - are future work.)"""
+    bench = _Bench()
+    # Stand at (5, 10) with a goal to the east; a danger mass at (9, 10).
+    bench.run(5.0, 10.0, pain=0.0, seconds=1.0)
+    for _ in range(200):
+        bench.stim.write("world.position_x", 5.0)
+        bench.stim.write("world.position_y", 10.0)
+        bench.stim.write("intero.pain", 0.0)
+        bench.stim.write("extero.food_dir_x", 1.0)
+        bench.stim.write("extero.food_dir_y", 0.0)
+        bench.stim.write("extero.water_dir_x", 0.0)
+        bench.stim.write("extero.water_dir_y", 0.0)
+        bench.stim.write("extero.shelter_dir_x", 0.0)
+        bench.stim.write("extero.shelter_dir_y", 0.0)
+        bench.bus.commit()
+        bench.mod.step(0.1, bench.module_port)
+        bench.bus.commit()
+    # No danger anywhere: the planned direction is the goal itself.
+    assert bench.bus.read("psyche.place_memory.route_danger") == pytest.approx(0.0, abs=1e-6)
+    assert bench.bus.read("psyche.place_memory.planned_x") > 0.9
+
+    # Deposit danger at (9, 10) by standing there in pain.
+    for _ in range(1000):
+        bench.stim.write("world.position_x", 9.0)
+        bench.stim.write("world.position_y", 10.0)
+        bench.stim.write("intero.pain", 1.0)
+        bench.stim.write("extero.food_dir_x", 1.0)
+        bench.stim.write("extero.food_dir_y", 0.0)
+        bench.stim.write("extero.water_dir_x", 0.0)
+        bench.stim.write("extero.water_dir_y", 0.0)
+        bench.stim.write("extero.shelter_dir_x", 0.0)
+        bench.stim.write("extero.shelter_dir_y", 0.0)
+        bench.bus.commit()
+        bench.mod.step(0.1, bench.module_port)
+        bench.bus.commit()
+
+    # Back at (5, 10): the direct route is dirty, the plan deflects.
+    for _ in range(50):
+        bench.stim.write("world.position_x", 5.0)
+        bench.stim.write("world.position_y", 10.0)
+        bench.stim.write("intero.pain", 0.0)
+        bench.stim.write("extero.food_dir_x", 1.0)
+        bench.stim.write("extero.food_dir_y", 0.0)
+        bench.stim.write("extero.water_dir_x", 0.0)
+        bench.stim.write("extero.water_dir_y", 0.0)
+        bench.stim.write("extero.shelter_dir_x", 0.0)
+        bench.stim.write("extero.shelter_dir_y", 0.0)
+        bench.bus.commit()
+        bench.mod.step(0.1, bench.module_port)
+        bench.bus.commit()
+    assert bench.bus.read("psyche.place_memory.route_danger") > 0.1  # mean per cell along the ray
+    planned_y = bench.bus.read("psyche.place_memory.planned_y")
+    assert abs(planned_y) > 0.25  # deflected off the direct line
+    assert bench.bus.read("psyche.place_memory.planned_x") > 0.0  # still eastward (goal side)

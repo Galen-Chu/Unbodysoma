@@ -33,18 +33,18 @@
 | 訊號 | 單位 | 範圍 | 寫入者 | 讀取者 | 說明 |
 |---|---|---|---|---|---|
 | `extero.food` | normalized | [0, 1] | `interface.exteroception` | `psyche.action` | Sensed food within reach |
-| `extero.food_dir_x` | normalized | [-1, 1] | `interface.exteroception` | `psyche.navigation` | Sensed direction to the nearest food (x) |
-| `extero.food_dir_y` | normalized | [-1, 1] | `interface.exteroception` | `psyche.navigation` | Sensed direction to the nearest food (y) |
+| `extero.food_dir_x` | normalized | [-1, 1] | `interface.exteroception` | `psyche.navigation`, `psyche.place_memory` | Sensed direction to the nearest food (x) |
+| `extero.food_dir_y` | normalized | [-1, 1] | `interface.exteroception` | `psyche.navigation`, `psyche.place_memory` | Sensed direction to the nearest food (y) |
 | `extero.in_shelter` | normalized | [0, 1] | `interface.exteroception` | `psyche.action` | Sensed being inside a shelter |
-| `extero.shelter_dir_x` | normalized | [-1, 1] | `interface.exteroception` | `psyche.navigation` | Remembered direction to the nearest shelter (x) |
-| `extero.shelter_dir_y` | normalized | [-1, 1] | `interface.exteroception` | `psyche.navigation` | Remembered direction to the nearest shelter (y) |
+| `extero.shelter_dir_x` | normalized | [-1, 1] | `interface.exteroception` | `psyche.navigation`, `psyche.place_memory` | Remembered direction to the nearest shelter (x) |
+| `extero.shelter_dir_y` | normalized | [-1, 1] | `interface.exteroception` | `psyche.navigation`, `psyche.place_memory` | Remembered direction to the nearest shelter (y) |
 | `extero.shelter_known` | normalized | [0, 1] | `interface.exteroception` | `psyche.action` | Knowing a shelter exists |
 | `extero.threat` | normalized | [0, 1] | `interface.exteroception` | `psyche.appraisal` | Sensed threat cue |
 | `extero.threat_dir_x` | normalized | [-1, 1] | `interface.exteroception` | `psyche.navigation` | Sensed direction to the strongest threat (x) |
 | `extero.threat_dir_y` | normalized | [-1, 1] | `interface.exteroception` | `psyche.navigation` | Sensed direction to the strongest threat (y) |
 | `extero.water` | normalized | [0, 1] | `interface.exteroception` | `psyche.action` | Sensed water within reach |
-| `extero.water_dir_x` | normalized | [-1, 1] | `interface.exteroception` | `psyche.navigation` | Sensed direction to the nearest water (x) |
-| `extero.water_dir_y` | normalized | [-1, 1] | `interface.exteroception` | `psyche.navigation` | Sensed direction to the nearest water (y) |
+| `extero.water_dir_x` | normalized | [-1, 1] | `interface.exteroception` | `psyche.navigation`, `psyche.place_memory` | Sensed direction to the nearest water (x) |
+| `extero.water_dir_y` | normalized | [-1, 1] | `interface.exteroception` | `psyche.navigation`, `psyche.place_memory` | Sensed direction to the nearest water (y) |
 | `intero.cardiac_arousal` | normalized | [0, 1] | `interface.interoception` | `psyche.affect`, `soma.neuro` | Felt cardiac activation (precision-weighted) |
 | `intero.cardiac_error` | normalized | [-1, 1] | `interface.interoception` | `psyche.affect` | Precision-weighted cardiac prediction error |
 | `intero.cardiac_precision` | normalized | [0, 1] | `interface.interoception` | —（預留） | Precision weight on cardiac prediction error |
@@ -131,6 +131,9 @@
 | `psyche.place_memory.avoid_x` | unit | [-1, 1] | `psyche.place_memory` | `psyche.navigation` | Repulsion from nearby danger (x) |
 | `psyche.place_memory.avoid_y` | unit | [-1, 1] | `psyche.place_memory` | `psyche.navigation` | Repulsion from nearby danger (y) |
 | `psyche.place_memory.danger` | normalized | [0, 1] | `psyche.place_memory` | —（預留） | Learned danger at the current position |
+| `psyche.place_memory.planned_x` | unit | [-1, 1] | `psyche.place_memory` | `psyche.navigation` | Safest candidate route direction (x) |
+| `psyche.place_memory.planned_y` | unit | [-1, 1] | `psyche.place_memory` | `psyche.navigation` | Safest candidate route direction (y) |
+| `psyche.place_memory.route_danger` | normalized | [0, 1] | `psyche.place_memory` | —（預留） | Danger along the direct route to the goal |
 | `soma.cardio.heart_rate` | bpm | [0, 300] | `soma.cardio` | `interface.interoception` | Heart rate |
 | `soma.circadian.clock_hour` | h | [0, 24] | `soma.circadian` | `psyche.anticipation`, `soma.endocrine` | Local clock time |
 | `soma.circadian.drive` | normalized | [-1, 1] | `soma.circadian` | `interface.interoception` | Circadian alerting signal (+1 at its daily peak) |

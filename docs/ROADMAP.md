@@ -103,6 +103,7 @@
 - [x] 預測性調節（allostasis）— 2026-11-26，`psyche/anticipation.py`（晝夜小時輪廓學習＋下一小時預測：餐前飢餓閉環；Sterling 2012 錨點，`tests/test_anticipation.py`。網格層級的「危險時刻前回家」展示於 2026-11-27 經九探針量測後撤回——對照臂位置為結構吸引子、A/B 與同體對比皆不可隔離，見 PSYCHE §4.11）
 - [x] 主動推論的重新檢視與 ADR — 2026-11-26，[ADR-0014](adr/0014-modular-primary-through-phase5.md)：模組化維持主架構至 Phase 5 結束，預測編碼（value/precision）由內感受介面滲透；整體生成模型延至 Phase 6 前再評估
 - [x] 時譜時序狀態（線索爆發多巴胺）— 2026-11-27，獎賞制約軌道時譜化（12 條衰減痕跡級聯上的 TD 學習＋分解式多巴胺誤差：onset 承諾爆發、預期落空 dip；Grossberg & Schmajuk 1989／Ludvig 等 2008 錨點，`tests/test_conditioning.py` bench 驗收）
+- [x] 前瞻路線規劃（認知地圖的規劃半邊）— 2026-12-01，場所記憶擴增候選路線評估（對目標方向的五條候選射線積分危險場，發布最安全方向；直線乾淨時規劃器透明），導航以 `w_route_planning` 混合（0＝純反應式，A/B 控制）（Pfeiffer & Foster 2013／Tolman 1948 錨點，`tests/test_place_memory.py` bench 驗收）。**行為優勢經三種幾何量測後記錄為負結果，且開啟時為淨負值**：鉗制排斥＋torus 滑行已足以繞過；射線規劃的固定角偏折反而破壞滑行、使 grid_72h 餓死（量測 2026-12-01）——`w_route_planning` 預設 0（反應式為準），機制保留為實驗參數；結構性需要規劃的世界（死路、非環面）為後續工作
 - [x] 內感受 value/precision 介面（ADR-0014 滲透路線）— 2026-11-30，**全部六個恆定通道**（心跳、痛覺、渴、能量、冷熱、睡意）發布 `prediction／precision／error` 三訊號（felt＝prediction＋precision·error，介面重構為單一 helper）：被預測的心率不再成為新聞（運動適應）、持續悶痛／渴／餓在顯著性上適應但匱乏每刻完整感受、警覺放大同一輸入（心跳過讀／痛覺過敏）、暢飲與一餐把誤差翻負（緩解＝負預測誤差）、睡眠剝奪在爬升期超越小時級預測；消費者——情感喚起＋注意力五個域改讀誤差；晝夜通道為時程訊號、刻意不遷移（Seth 等 2012／Paulus & Stein 2006／Feldman & Friston 2010／Rhudy & Meagher 2000 錨點，`tests/test_interoception.py` 14 項）
 
 **完成情境：** 生物體在飢餓發生前預先覓食、在慣常的掠食者時段前離開開闊地；對照覓食理論（Charnov 1976，邊際值定理）與情景式記憶的行為數據。

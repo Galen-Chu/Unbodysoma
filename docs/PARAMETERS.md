@@ -447,7 +447,9 @@
 | `deposit_rate` | 0.02 | 1/s | [0, 1] | Danger gained per second of unit pain at the current cell | calibrated: about a minute of strong pain marks a place for days |
 | `tau_danger` | 259200 | s | [3600, 2.6e+06] | Time constant of danger decay | days-scale persistence, as in learned place avoidance |
 | `avoid_radius` | 4 | cells | [0.5, 20] | Distance over which danger repels movement | L0 toy value |
-| `tau_pain_trace` | 10 | s | [0.5, 120] | Trailing average of pain; only pain above it deposits (the rising edge) | calibrated: the place that hurt is marked, not everywhere the ache was carried |
+| `look_ahead` | 9 | cells | [1, 20] | Length of the candidate route rays the map evaluates | L0 toy value |
+| `route_danger_threshold` | 0.05 | — | [0, 1] | Direct-route danger above which the planned detour engages | below it the planner is transparent and navigation is unchanged |
+| `direction_seen` | 0.5 | unit | [0, 1] | Length of a sensed goal direction that counts as known | L0 toy value |
 
 ## `psyche.navigation`
 
@@ -456,6 +458,7 @@
 | 參數 | 預設值 | 單位 | 有效範圍 | 說明 | 來源 |
 |---|---|---|---|---|---|
 | `avoid_gain` | 1.5 | — | [0, 10] | Steering strength away from places learned to be dangerous (place memory) | L0 toy value |
+| `w_route_planning` | 0 | — | [0, 1] | Share of the goal direction taken from the map's planned detour (0 = reactive only) | OFF by default, measured 2026-12-01: the ray planner's fixed-angle deflections break the reactive layer's wall-sliding and starve grid_72h; kept as an experimental parameter |
 | `walk_fraction` | 0.5 | normalized | [0, 1] | Speed while exploring, as a share of full speed | L0 toy value |
 | `flee_fraction` | 1 | normalized | [0, 1] | Speed while fleeing, as a share of full speed | L0 toy value |
 | `wander_sigma` | 0.3 | rad/√s | [0, 10] | How fast the wandering heading diffuses | L0 toy value |

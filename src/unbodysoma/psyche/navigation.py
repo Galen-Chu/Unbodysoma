@@ -23,6 +23,8 @@ class Navigation(Module):
     reads = (
         "psyche.place_memory.avoid_x",
         "psyche.place_memory.avoid_y",
+        "psyche.place_memory.planned_x",
+        "psyche.place_memory.planned_y",
         "psyche.action.selected_flee",
         "psyche.action.selected_explore",
         "psyche.action.selected_seek_water",
@@ -50,6 +52,16 @@ class Navigation(Module):
             10.0,
             "Steering strength away from places learned to be dangerous (place memory)",
         ),
+        ParamSpec(
+            "w_route_planning",
+            0.0,
+            "",
+            0.0,
+            1.0,
+            "Share of the goal direction taken from the map's planned detour (0 = reactive only)",
+            source="OFF by default, measured 2026-12-01: the ray planner's fixed-angle deflections break "
+            "the reactive layer's wall-sliding and starve grid_72h; kept as an experimental parameter",
+        ),
         ParamSpec("walk_fraction", 0.5, "normalized", 0.0, 1.0, "Speed while exploring, as a share of full speed"),
         ParamSpec("flee_fraction", 1.0, "normalized", 0.0, 1.0, "Speed while fleeing, as a share of full speed"),
         ParamSpec("wander_sigma", 0.3, "rad/√s", 0.0, 10.0, "How fast the wandering heading diffuses"),
@@ -61,6 +73,7 @@ class Navigation(Module):
     def __init__(
         self,
         avoid_gain: float = 1.5,
+        w_route_planning: float = 0.0,
         walk_fraction: float = 0.5,
         flee_fraction: float = 1.0,
         wander_sigma: float = 0.3,
@@ -68,6 +81,7 @@ class Navigation(Module):
         seed: int = 5,
     ) -> None:
         self.avoid_gain = avoid_gain
+        self.w_route_planning = w_route_planning
         self.walk_fraction = walk_fraction
         self.flee_fraction = flee_fraction
         self.wander_sigma = wander_sigma
@@ -93,12 +107,32 @@ class Navigation(Module):
             for action, goal in (("explore", "food"), ("seek_water", "water"), ("seek_shelter", "shelter")):
                 if port.read(f"psyche.action.selected_{action}") > 0.5:
                     direction = self._direction(port, goal)
+                    direction = self._planned(port, direction)
                     if direction is not None:
                         self.heading = math.atan2(direction[1], direction[0])
                     move = self._steer(port, self.walk_fraction)
                     break
         port.write("motor.move_x", move[0])
         port.write("motor.move_y", move[1])
+
+    def _planned(self, port: BusPort, direction: tuple[float, float] | None) -> tuple[float, float] | None:
+        """Blend the map's planned detour into the sensed goal direction.
+
+        The planning weight only applies when the map published a plan (it is
+        zero-vector when the direct route is safe) and the goal itself is
+        known: the plan reshapes the route to the same goal, it never creates
+        one."""
+        if self.w_route_planning <= 0.0 or direction is None:
+            return direction
+        px, py = port.read("psyche.place_memory.planned_x"), port.read("psyche.place_memory.planned_y")
+        norm = math.hypot(px, py)
+        if norm < 0.1:
+            return direction
+        px, py = px / norm, py / norm
+        w = self.w_route_planning
+        bx, by = (1.0 - w) * direction[0] + w * px, (1.0 - w) * direction[1] + w * py
+        bnorm = math.hypot(bx, by)
+        return (bx / bnorm, by / bnorm) if bnorm > 0.05 else direction
 
     def _steer(self, port: BusPort, speed: float) -> tuple[float, float]:
         """Goal-directed movement, bent away from places learned to be dangerous.
