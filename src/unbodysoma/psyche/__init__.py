@@ -7,11 +7,13 @@ from .appraisal import Appraisal
 from .attention import Attention
 from .conditioning import Conditioning
 from .drives import Drives
+from .expression import Expression
 from .habituation import Habituation
 from .instrumental import Instrumental
 from .memory import EpisodicMemory
 from .metacognition import Metacognition
 from .navigation import Navigation
+from .ownership import Ownership
 from .place_memory import PlaceMemory
 
 __all__ = [
@@ -22,8 +24,10 @@ __all__ = [
     "Appraisal",
     "Conditioning",
     "Drives",
+    "Expression",
     "EpisodicMemory",
     "Metacognition",
+    "Ownership",
     "Habituation",
     "Instrumental",
     "Navigation",

@@ -32,10 +32,12 @@ flowchart LR
         psyche_appraisal["psyche.appraisal"]
         psyche_affect["psyche.affect"]
         psyche_drives["psyche.drives"]
+        psyche_expression["psyche.expression"]
         psyche_habituation["psyche.habituation"]
         psyche_conditioning["psyche.conditioning"]
         psyche_instrumental["psyche.instrumental"]
         psyche_metacognition["psyche.metacognition"]
+        psyche_ownership["psyche.ownership"]
         psyche_memory["psyche.memory"]
         psyche_anticipation["psyche.anticipation"]
         psyche_attention["psyche.attention"]
@@ -43,6 +45,7 @@ flowchart LR
     end
     interface_exteroception -->|"food, in_shelter +2"| psyche_action
     interface_exteroception -->|"threat"| psyche_appraisal
+    interface_exteroception -->|"threat"| psyche_ownership
     interface_interoception -->|"pain"| psyche_action
     interface_interoception -->|"cardiac_arousal, cardiac_error +1"| psyche_affect
     interface_interoception -->|"pain"| psyche_anticipation
@@ -51,6 +54,7 @@ flowchart LR
     interface_interoception -->|"pain"| psyche_instrumental
     interface_interoception -->|"pain"| psyche_memory
     interface_interoception -->|"cardiac_error, energy_error +4"| psyche_metacognition
+    interface_interoception -->|"pain"| psyche_ownership
     interface_interoception -->|"cardiac_arousal, energy_deficit +4"| soma_neuro
     psyche_action -->|"exertion"| interface_interoception
     psyche_action -->|"sleeping"| psyche_drives
@@ -64,12 +68,14 @@ flowchart LR
     psyche_action -->|"exertion"| soma_thermo
     psyche_action -->|"eating"| world_food
     psyche_action -->|"drinking"| world_water
+    psyche_affect -->|"affect.arousal, affect.valence"| psyche_expression
     psyche_affect -->|"affect.arousal, affect.valence"| psyche_memory
     psyche_anticipation -->|"anticipation.threat"| psyche_action
     psyche_anticipation -->|"anticipation.hunger"| psyche_drives
     psyche_appraisal -->|"appraisal.threat"| psyche_action
     psyche_appraisal -->|"appraisal.threat"| psyche_affect
     psyche_appraisal -->|"appraisal.threat"| psyche_attention
+    psyche_appraisal -->|"appraisal.threat"| psyche_expression
     psyche_appraisal -->|"appraisal.threat"| soma_endocrine
     psyche_appraisal -->|"appraisal.threat"| soma_neuro
     psyche_attention -->|"attention.focus_share"| psyche_action
@@ -84,6 +90,7 @@ flowchart LR
     psyche_instrumental -->|"instrumental.value_drink, instrumental.value_eat +6"| psyche_action
     psyche_memory -->|"memory.mood_congruence"| psyche_affect
     psyche_metacognition -->|"self.confidence"| psyche_action
+    psyche_ownership -->|"self.threat_to_owned"| psyche_appraisal
     soma_cardio -->|"cardio.heart_rate"| interface_interoception
     soma_circadian -->|"circadian.drive"| interface_interoception
     soma_circadian -->|"circadian.clock_hour"| psyche_anticipation
@@ -108,6 +115,7 @@ flowchart LR
     world_scripted -->|"food_available, in_shelter +3"| interface_exteroception
     world_scripted -->|"damage, stimulus +1"| psyche_conditioning
     world_scripted -->|"stimulus"| psyche_habituation
+    world_scripted -->|"stimulus"| psyche_ownership
     world_scripted -->|"damage"| soma_nociception
     world_scripted -->|"ambient_temperature"| soma_thermo
     world_scripted -->|"food_available"| world_food
@@ -144,10 +152,12 @@ flowchart LR
         psyche_appraisal["psyche.appraisal"]
         psyche_affect["psyche.affect"]
         psyche_drives["psyche.drives"]
+        psyche_expression["psyche.expression"]
         psyche_habituation["psyche.habituation"]
         psyche_conditioning["psyche.conditioning"]
         psyche_instrumental["psyche.instrumental"]
         psyche_metacognition["psyche.metacognition"]
+        psyche_ownership["psyche.ownership"]
         psyche_memory["psyche.memory"]
         psyche_anticipation["psyche.anticipation"]
         psyche_attention["psyche.attention"]
@@ -158,6 +168,7 @@ flowchart LR
     interface_exteroception -->|"food, in_shelter +2"| psyche_action
     interface_exteroception -->|"threat"| psyche_appraisal
     interface_exteroception -->|"food_dir_x, food_dir_y +6"| psyche_navigation
+    interface_exteroception -->|"threat"| psyche_ownership
     interface_exteroception -->|"food_dir_x, food_dir_y +4"| psyche_place_memory
     interface_interoception -->|"pain"| psyche_action
     interface_interoception -->|"cardiac_arousal, cardiac_error +1"| psyche_affect
@@ -167,6 +178,7 @@ flowchart LR
     interface_interoception -->|"pain"| psyche_instrumental
     interface_interoception -->|"pain"| psyche_memory
     interface_interoception -->|"cardiac_error, energy_error +4"| psyche_metacognition
+    interface_interoception -->|"pain"| psyche_ownership
     interface_interoception -->|"pain"| psyche_place_memory
     interface_interoception -->|"cardiac_arousal, energy_deficit +4"| soma_neuro
     psyche_action -->|"exertion"| interface_interoception
@@ -183,12 +195,14 @@ flowchart LR
     psyche_action -->|"eating"| world_food
     psyche_action -->|"eating"| world_grid
     psyche_action -->|"drinking"| world_water
+    psyche_affect -->|"affect.arousal, affect.valence"| psyche_expression
     psyche_affect -->|"affect.arousal, affect.valence"| psyche_memory
     psyche_anticipation -->|"anticipation.threat"| psyche_action
     psyche_anticipation -->|"anticipation.hunger"| psyche_drives
     psyche_appraisal -->|"appraisal.threat"| psyche_action
     psyche_appraisal -->|"appraisal.threat"| psyche_affect
     psyche_appraisal -->|"appraisal.threat"| psyche_attention
+    psyche_appraisal -->|"appraisal.threat"| psyche_expression
     psyche_appraisal -->|"appraisal.threat"| soma_endocrine
     psyche_appraisal -->|"appraisal.threat"| soma_neuro
     psyche_attention -->|"attention.focus_share"| psyche_action
@@ -204,6 +218,7 @@ flowchart LR
     psyche_memory -->|"memory.mood_congruence"| psyche_affect
     psyche_metacognition -->|"self.confidence"| psyche_action
     psyche_navigation -->|"move_x, move_y"| world_grid
+    psyche_ownership -->|"self.threat_to_owned"| psyche_appraisal
     psyche_place_memory -->|"place_memory.avoid_x, place_memory.avoid_y +2"| psyche_navigation
     soma_cardio -->|"cardio.heart_rate"| interface_interoception
     soma_circadian -->|"circadian.drive"| interface_interoception
@@ -229,6 +244,7 @@ flowchart LR
     world_grid -->|"food_available, food_dir_x +11"| interface_exteroception
     world_grid -->|"damage, stimulus +1"| psyche_conditioning
     world_grid -->|"stimulus"| psyche_habituation
+    world_grid -->|"stimulus"| psyche_ownership
     world_grid -->|"position_x, position_y"| psyche_place_memory
     world_grid -->|"damage"| soma_nociception
     world_grid -->|"ambient_temperature"| soma_thermo

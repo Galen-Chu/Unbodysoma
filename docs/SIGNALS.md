@@ -39,7 +39,7 @@
 | `extero.shelter_dir_x` | normalized | [-1, 1] | `interface.exteroception` | `psyche.navigation`, `psyche.place_memory` | Remembered direction to the nearest shelter (x) |
 | `extero.shelter_dir_y` | normalized | [-1, 1] | `interface.exteroception` | `psyche.navigation`, `psyche.place_memory` | Remembered direction to the nearest shelter (y) |
 | `extero.shelter_known` | normalized | [0, 1] | `interface.exteroception` | `psyche.action` | Knowing a shelter exists |
-| `extero.threat` | normalized | [0, 1] | `interface.exteroception` | `psyche.appraisal` | Sensed threat cue |
+| `extero.threat` | normalized | [0, 1] | `interface.exteroception` | `psyche.appraisal`, `psyche.ownership` | Sensed threat cue |
 | `extero.threat_dir_x` | normalized | [-1, 1] | `interface.exteroception` | `psyche.navigation` | Sensed direction to the strongest threat (x) |
 | `extero.threat_dir_y` | normalized | [-1, 1] | `interface.exteroception` | `psyche.navigation` | Sensed direction to the strongest threat (y) |
 | `extero.water` | normalized | [0, 1] | `interface.exteroception` | `psyche.action` | Sensed water within reach |
@@ -54,7 +54,7 @@
 | `intero.energy_error` | normalized | [-1, 1] | `interface.interoception` | `psyche.attention`, `psyche.metacognition` | Precision-weighted energy prediction error |
 | `intero.energy_precision` | normalized | [0, 1] | `interface.interoception` | —（預留） | Precision weight on energy prediction error |
 | `intero.energy_prediction` | normalized | [0, 1] | `interface.interoception` | —（預留） | Predicted energy deficit (learned level) |
-| `intero.pain` | normalized | [0, 1] | `interface.interoception` | `psyche.action`, `psyche.affect`, `psyche.anticipation`, `psyche.attention`, `psyche.instrumental`, `psyche.memory`, `psyche.place_memory`, `soma.neuro` | Felt pain (precision-weighted) |
+| `intero.pain` | normalized | [0, 1] | `interface.interoception` | `psyche.action`, `psyche.affect`, `psyche.anticipation`, `psyche.attention`, `psyche.instrumental`, `psyche.memory`, `psyche.ownership`, `psyche.place_memory`, `soma.neuro` | Felt pain (precision-weighted) |
 | `intero.pain_error` | normalized | [-1, 1] | `interface.interoception` | `psyche.attention`, `psyche.metacognition` | Precision-weighted pain prediction error |
 | `intero.pain_precision` | normalized | [0, 1] | `interface.interoception` | —（預留） | Precision weight on pain prediction error |
 | `intero.pain_prediction` | normalized | [0, 1] | `interface.interoception` | —（預留） | Predicted pain (learned level) |
@@ -70,6 +70,9 @@
 | `intero.water_error` | normalized | [-1, 1] | `interface.interoception` | `psyche.attention`, `psyche.metacognition` | Precision-weighted water prediction error |
 | `intero.water_precision` | normalized | [0, 1] | `interface.interoception` | —（預留） | Precision weight on water prediction error |
 | `intero.water_prediction` | normalized | [0, 1] | `interface.interoception` | —（預留） | Predicted water deficit (learned level) |
+| `motor.call_alarm` | normalized | [0, 1] | `psyche.expression` | —（預留） | Alarm call intensity (threat-driven) |
+| `motor.call_contentment` | normalized | [0, 1] | `psyche.expression` | —（預留） | Contentment call intensity (positive valence, calm) |
+| `motor.call_distress` | normalized | [0, 1] | `psyche.expression` | —（預留） | Distress call intensity (negative valence, aroused) |
 | `motor.drinking` | normalized | [0, 1] | `psyche.action` | `world.water` | Drinking behaviour (1 = drinking) |
 | `motor.eating` | normalized | [0, 1] | `psyche.action` | `world.food`, `world.grid` | Eating behaviour (1 = eating) |
 | `motor.exertion` | normalized | [0, 1] | `psyche.action` | `interface.interoception`, `soma.cardio`, `soma.fluid`, `soma.metabolism`, `soma.respiration`, `soma.thermo` | Physical effort being exerted |
@@ -96,11 +99,11 @@
 | `psyche.action.selected_seek_shelter` | indicator | [0, 1] | `psyche.action` | `psyche.instrumental`, `psyche.navigation` | 1 while seek_shelter is chosen |
 | `psyche.action.selected_seek_water` | indicator | [0, 1] | `psyche.action` | `psyche.instrumental`, `psyche.navigation` | 1 while seek_water is chosen |
 | `psyche.action.selected_sleep` | indicator | [0, 1] | `psyche.action` | `psyche.instrumental` | 1 while sleep is chosen |
-| `psyche.affect.arousal` | normalized | [0, 1] | `psyche.affect` | `psyche.memory` | Core affect: activation |
-| `psyche.affect.valence` | normalized | [-1, 1] | `psyche.affect` | `psyche.memory` | Core affect: pleasant (+) vs unpleasant (-) |
+| `psyche.affect.arousal` | normalized | [0, 1] | `psyche.affect` | `psyche.expression`, `psyche.memory` | Core affect: activation |
+| `psyche.affect.valence` | normalized | [-1, 1] | `psyche.affect` | `psyche.expression`, `psyche.memory` | Core affect: pleasant (+) vs unpleasant (-) |
 | `psyche.anticipation.hunger` | normalized | [0, 1] | `psyche.anticipation` | `psyche.drives` | Circadian-anticipated hunger for the coming hour |
 | `psyche.anticipation.threat` | normalized | [0, 1] | `psyche.anticipation` | `psyche.action` | Circadian-anticipated pain for the coming hour |
-| `psyche.appraisal.threat` | normalized | [0, 1] | `psyche.appraisal` | `psyche.action`, `psyche.affect`, `psyche.attention`, `soma.endocrine`, `soma.neuro` | Appraised threat |
+| `psyche.appraisal.threat` | normalized | [0, 1] | `psyche.appraisal` | `psyche.action`, `psyche.affect`, `psyche.attention`, `psyche.expression`, `soma.endocrine`, `soma.neuro` | Appraised threat |
 | `psyche.attention.focus_share` | share | [0, 1] | `psyche.attention` | `psyche.action` | Attention held by the current focus |
 | `psyche.attention.share_hunger` | share | [0, 1] | `psyche.attention` | —（預留） | Attention held by hunger |
 | `psyche.attention.share_pain` | share | [0, 1] | `psyche.attention` | —（預留） | Attention held by pain |
@@ -135,6 +138,8 @@
 | `psyche.place_memory.planned_y` | unit | [-1, 1] | `psyche.place_memory` | `psyche.navigation` | Safest candidate route direction (y) |
 | `psyche.place_memory.route_danger` | normalized | [0, 1] | `psyche.place_memory` | —（預留） | Danger along the direct route to the goal |
 | `psyche.self.confidence` | normalized | [0, 1] | `psyche.metacognition` | `psyche.action` | Confidence in one's own interoceptive model |
+| `psyche.self.ownership` | normalized | [0, 1] | `psyche.ownership` | —（預留） | Ownership of the seen body (visual-felt coherence) |
+| `psyche.self.threat_to_owned` | normalized | [0, 1] | `psyche.ownership` | `psyche.appraisal` | Exteroceptive threat appraised as a threat to the owned body |
 | `soma.cardio.heart_rate` | bpm | [0, 300] | `soma.cardio` | `interface.interoception` | Heart rate |
 | `soma.circadian.clock_hour` | h | [0, 24] | `soma.circadian` | `psyche.anticipation`, `soma.endocrine` | Local clock time |
 | `soma.circadian.drive` | normalized | [-1, 1] | `soma.circadian` | `interface.interoception` | Circadian alerting signal (+1 at its daily peak) |
@@ -170,7 +175,7 @@
 | `world.shelter_dir_x` | unit | [-1, 1] | `world.grid` | `interface.exteroception` | Direction to the nearest shelter (x); 0 inside or if none |
 | `world.shelter_dir_y` | unit | [-1, 1] | `world.grid` | `interface.exteroception` | Direction to the nearest shelter (y); 0 inside or if none |
 | `world.shelter_known` | indicator | [0, 1] | `world.grid`, `world.scripted` | `interface.exteroception` | 1 if the world has a shelter (its way is remembered) |
-| `world.stimulus` | normalized | [0, 1] | `world.grid`, `world.scripted` | `psyche.conditioning`, `psyche.habituation` | Cue A: innocuous stimulus intensity (none in the grid world yet) |
+| `world.stimulus` | normalized | [0, 1] | `world.grid`, `world.scripted` | `psyche.conditioning`, `psyche.habituation`, `psyche.ownership` | Cue A: innocuous stimulus intensity (none in the grid world yet) |
 | `world.stimulus_b` | normalized | [0, 1] | `world.grid`, `world.scripted` | `psyche.conditioning` | Cue B: a second innocuous stimulus channel |
 | `world.threat` | normalized | [0, 1] | `world.grid`, `world.scripted` | `interface.exteroception` | Objective threat at the organism's position |
 | `world.threat_dir_x` | unit | [-1, 1] | `world.grid` | `interface.exteroception` | Direction to the strongest perceived hazard (x) |

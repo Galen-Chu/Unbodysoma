@@ -112,9 +112,10 @@
 
 - 閘門檢視（ADR-0015，2026-12-02）：預測編碼滲透續行，自我模型以內感受推論為基材（六通道 prediction/precision/error 為其輸入）；整體生成模型再延後至 Phase 6 結束前檢視
 - [x] 離中複本（自我模型第一塊磚）— 2026-12-02，心跳預測攜帶運動離中複本（建模心臟植物：0.7·exertion，快 25%＋慢 75% τ=40 s）——自生上升即刻吸收、外源上升全額登記（von Holst & Mittelstaedt 1950／Blakemore 等 1998 錨點，`tests/test_interoception.py` 15 項含自我/非我對比）
+- [x] 擁有感（自我模型的相干性讀取）— 2026-12-02，`psyche/ownership.py`：所見（stimulus）與所感（pain）的時間相干性→ownership，消費者＝評估（對所擁有者的威脅讀作對自身的威脅；Botvinick & Cohen 1998／Armel & Ramachandran 2003 錨點，`tests/test_ownership.py`）——與離中複本（自我/非我的運動側）構成自我模型的兩半
 - [ ] 自我模型：身體擁有感、自我 / 非我區分
 - [x] 後設認知（信心的最小形式）— 2026-12-02，`psyche/metacognition.py`：對自身內感受模型追蹤優劣的二階讀取（六通道誤差均值→信心），消費者＝行動選擇溫度軟化（不確定的身體選擇變軟；Fleming & Lau 2014／Garfinkel 等 2013 錨點，`tests/test_metacognition.py`）
-- [ ] 受身體約束的語言表達層
+- [x] 受身體約束的語言表達層（最小形式：分級情感叫聲）— 2026-12-02，`psyche/expression.py`：哭喊／滿足／警報三通道＝情感狀態的平滑函數（秒級滯後、門檻下沉默），接收端留給多生物體批次（Seyfarth 等 1980／Jürgens 2002／Darwin 1872 錨點，`tests/test_expression.py`）
 - [ ] 多個生物體之間的互動
 
 ## 支撐軌道（不佔階段編號；依心智實驗需求拉入）

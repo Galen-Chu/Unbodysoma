@@ -250,6 +250,7 @@
 | `arousal_bias` | 0.5 | — | [0, 5] | How much vigilance amplifies perceived threat (trait anxiety) | L0 toy value |
 | `w_attention_gain` | 0.5 | — | [0, 2] | Threat gain from attention: attended threats read larger, ignored ones smaller | L0 toy value |
 | `w_learned_threat` | 1 | — | [0, 5] | Appraised threat gained per unit of conditioned association | L0 toy value |
+| `w_owned_threat` | 1 | — | [0, 2] | Appraised threat gained per unit of threat-to-the-owned-body (the ownership read) | L0 toy value |
 | `tau` | 0.5 | s | [0.01, 60] | Time constant of appraisal | L0 toy value |
 
 ## `psyche.affect`
@@ -299,6 +300,16 @@
 | `sleep_onset_pressure` | 0.573 | normalized | [0, 1] | Mean upper threshold H0 of sleep pressure | calibrated: 16 h wake / 8 h sleep, onset ≈ 23:00 |
 | `wake_pressure` | 0.193 | normalized | [0, 1] | Mean lower threshold L0 of sleep pressure | calibrated: 16 h wake / 8 h sleep, onset ≈ 23:00 |
 | `circadian_amplitude` | 0.1 | normalized | [0, 0.5] | How far the circadian signal moves both thresholds | calibrated: 16 h wake / 8 h sleep, onset ≈ 23:00 |
+
+## `psyche.expression`
+
+`unbodysoma.psyche.expression.Expression`
+
+| 參數 | 預設值 | 單位 | 有效範圍 | 說明 | 來源 |
+|---|---|---|---|---|---|
+| `valence_threshold` | 0.3 | normalized | [0, 1] | Valence magnitude beyond which a call is voiced (mild states stay silent) | L0 toy value |
+| `threat_threshold` | 0.4 | normalized | [0, 1] | Appraised threat beyond which the alarm call is voiced | calibrated: aligned with the flee threshold — alarms accompany escape, not mild unease |
+| `tau` | 3 | s | [0.1, 60] | Lag of the calls behind the affective state (a call outlasts its trigger) | L0 toy value |
 
 ## `psyche.habituation`
 
@@ -350,6 +361,18 @@
 |---|---|---|---|---|---|
 | `error_scale` | 0.2 | — | [0.01, 1] | Mean absolute prediction error that reads as zero confidence | calibrated: a single strong surprise (error ~0.2) empties the reading |
 | `tau` | 120 | s | [5, 3600] | Smoothing of the confidence reading (a minutes-scale state, not a spike) | L0 toy value |
+
+## `psyche.ownership`
+
+`unbodysoma.psyche.ownership.Ownership`
+
+| 參數 | 預設值 | 單位 | 有效範圍 | 說明 | 來源 |
+|---|---|---|---|---|---|
+| `coincidence_window` | 1 | s | [0.1, 10] | Lag within which a felt event counts as coincident with a seen one | the illusion breaks down beyond ~1 s of stroking asynchrony |
+| `tau_events` | 30 | s | [2, 300] | Time constant of the event-rate estimates the coherence divides | L0 toy value |
+| `tau` | 60 | s | [5, 600] | Time constant of the ownership reading (integrates minutes of experience) | L0 toy value |
+| `w_threat` | 0.8 | — | [0, 2] | Share of an exteroceptive threat that reads as a threat to self at full ownership | L0 toy value |
+| `ownership_floor` | 0.1 | normalized | [0, 1] | Resting ownership (absent a seen body the felt one stays minimally one's own) | L0 toy value |
 
 ## `psyche.memory`
 
