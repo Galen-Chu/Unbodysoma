@@ -18,6 +18,7 @@
 | [0012](0012-native-core-not-needed-yet.md) | 原生核心：量測後決定暫不需要（1741× 實時） | 已採用 |
 | [0013](0013-subsystem-focus-track.md) | 軌道調整：身心子系統深化為主軸，沿生物組織尺度逐步扎根 | 已採用 |
 | [0014](0014-modular-primary-through-phase5.md) | 模組化維持主架構至 Phase 5；預測編碼由內感受介面滲透 | 已採用 |
+| [0015](0015-phase6-gate-review.md) | Phase 6 閘門檢視：滲透續行，自我模型以內感受推論為基材 | 已採用 |
 
 ## 格式
 
