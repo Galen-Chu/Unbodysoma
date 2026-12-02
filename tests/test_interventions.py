@@ -74,7 +74,10 @@ def test_beta_blocker_dissociates_felt_arousal_from_appraised_threat():
     # intact arousal peak sits a little below the old instant-jump level; the
     # dissociation (intact ≫ blocked) is what this test asserts.
     assert max(window(intact, "psyche.affect.arousal", 60, 100)) > 0.85
-    assert max(window(blocked, "psyche.affect.arousal", 60, 100)) < 0.5
+    # Under the efference copy the blocked arm keeps a mismatch error (the
+    # predicted exertion rise never arrives - beta-blocked exercise has a real
+    # interoceptive error), so the bar allows it while the dissociation holds.
+    assert max(window(blocked, "psyche.affect.arousal", 60, 100)) < 0.65
     assert mean(window(blocked, "psyche.affect.valence", 70, 90)) < -0.5
 
 

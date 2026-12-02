@@ -72,7 +72,7 @@
 | `intero.water_prediction` | normalized | [0, 1] | `interface.interoception` | —（預留） | Predicted water deficit (learned level) |
 | `motor.drinking` | normalized | [0, 1] | `psyche.action` | `world.water` | Drinking behaviour (1 = drinking) |
 | `motor.eating` | normalized | [0, 1] | `psyche.action` | `world.food`, `world.grid` | Eating behaviour (1 = eating) |
-| `motor.exertion` | normalized | [0, 1] | `psyche.action` | `soma.cardio`, `soma.fluid`, `soma.metabolism`, `soma.respiration`, `soma.thermo` | Physical effort being exerted |
+| `motor.exertion` | normalized | [0, 1] | `psyche.action` | `interface.interoception`, `soma.cardio`, `soma.fluid`, `soma.metabolism`, `soma.respiration`, `soma.thermo` | Physical effort being exerted |
 | `motor.move_x` | normalized | [-1, 1] | `psyche.navigation` | `world.grid` | Movement command (x); length 1 = full speed |
 | `motor.move_y` | normalized | [-1, 1] | `psyche.navigation` | `world.grid` | Movement command (y); length 1 = full speed |
 | `motor.sleeping` | indicator | [0, 1] | `psyche.action` | `psyche.drives`, `soma.cardio`, `soma.endocrine`, `soma.fluid`, `soma.metabolism`, `soma.respiration`, `soma.sleep` | 1 while asleep |

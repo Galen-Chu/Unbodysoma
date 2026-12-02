@@ -45,6 +45,8 @@
 | `dip_span` | 20 | mg/dL | [5, 80] | Glucose drop below the dip level felt as maximal | L0 toy value |
 | `w_dip` | 0.5 | — | [0, 2] | Extra deficit per unit glucose dip (acute hunger beyond the store deficit) | L0 toy value |
 | `noise` | 0.01 | normalized | [0, 1] | SD of interoceptive noise (inverse of interoceptive accuracy) | L0 toy value |
+| `w_efference` | 0.7 | — | [0, 1] | Cardiac arousal predicted per unit of motor exertion (the efference copy models the plant) | matches the cardio module's k_exertion 70 bpm over the 100 bpm felt span |
+| `tau_efference` | 40 | s | [5, 300] | Rise time of the exertion-driven cardiac prediction (the plant's slow component) | matches the cardio module's exertion_tau_rise |
 | `tau_cardiac_prediction` | 240 | s | [30, 7200] | Time constant of the learned cardiac prediction (minutes-scale: exercise adapts, a missed beat does not) | calibrated: sustained exertion stops feeling novel within a few minutes |
 | `precision_base` | 0.6 | — | [0, 1] | Cardiac precision at rest (share of the prediction error that is felt) | L0 toy value |
 | `w_precision_ne` | 0.8 | — | [0, 1] | Cardiac precision gained per unit norepinephrine vigilance (anxiety over-reads the heart) | Paulus & Stein 2006: anxious states amplify interoceptive signals |

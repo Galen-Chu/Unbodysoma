@@ -47,6 +47,7 @@ class _Bench:
                 "soma.circadian.drive",
                 "soma.nociception.pain",
                 "neuro.norepinephrine",
+                "motor.exertion",
             ),
         )
         self.bus.commit()
@@ -104,32 +105,73 @@ def test_vigilance_amplifies_the_same_cardiac_error():
     assert at(anxious, 3, 10.0, 20.0)[0] > at(calm, 3, 10.0, 20.0)[0] + 0.3  # precision itself rose
 
 
-@pytest.mark.slow
-def test_predicted_exertion_arouses_less_than_the_same_surprise():
-    """The closed loop, whole organism: half an hour of clamped exertion.
-    Arousal peaks when the racing heart is still unpredicted and settles as
-    the prediction catches up — while the cardiac level itself stays high."""
-    engine: Engine = build_minimal_human((FOOD, WATER), seed=0)
-    engine.clamp("motor.exertion", 0.7, end=1800.0)
-    rec = Recorder(("intero.cardiac_arousal", ERR, PRED, "psyche.affect.arousal"), every=5.0)
-    engine.observe(rec)
-    engine.run(2100.0)
+def test_self_generated_cardiac_rise_is_absorbed_external_is_not():
+    """The efference copy (bench, both trajectories scripted to match the
+    plant): the same racing heart — self-generated (exertion follows the
+    motor command, the heart follows the plant) reads as near-zero error;
+    externally imposed (no motor cause) reads in full. The re-afference
+    principle: the body predicts its own consequences (von Holst &
+    Mittelstaedt 1950; Blakemore, Wolpert & Frith 1998)."""
+    import math
 
-    def mean_err(lo: float, hi: float) -> float:
+    bench = _Bench()
+    dt = bench.DT
+
+    def plant_hr(t: float, exertion_on: bool) -> float:
+        # resting + 70 bpm * (0.25 fast + 0.75 slow tau=40) * 0.7 exertion
+        rise = 70.0 * 0.7 * (0.25 + 0.75 * (1 - math.exp(-t / 40.0))) if exertion_on else 0.0
+        return 60.0 + rise
+
+    def run(hr_follows_plant: bool) -> float:
+        bench2 = _Bench()
+        peak = 0.0
+        for i in range(round(300.0 / dt)):
+            t = (i + 1) * dt
+            # the SAME rising heart either way; only the motor command differs
+            bench2.stim.write("soma.cardio.heart_rate", plant_hr(t, True))
+            bench2.stim.write("motor.exertion", 0.7 if hr_follows_plant else 0.0)
+            bench2.port.time = t
+            bench2.mod.step(dt, bench2.port)
+            bench2.bus.commit()
+            peak = max(peak, abs(bench2.bus.read(ERR)))
+        return peak
+
+    self_peak = run(True)
+    other_peak = run(False)
+    assert self_peak < 0.05  # self-generated: absorbed from the first beat
+    assert other_peak > 0.12  # the same rise, external: registers (the fast baseline trims the peak)
+    assert other_peak > 3.0 * max(self_peak, 1e-3)  # and clearly more than the self-generated case
+
+
+@pytest.mark.slow
+def test_self_generated_exertion_arouses_less_than_the_same_external_rise():
+    """The closed loop, whole organism: clamped exertion raises the heart
+    through the plant (self-generated - the efference copy absorbs it), while
+    a heart clamped to the same trajectory with no motor cause registers in
+    full. Same body, same rise, different author: the self/other distinction
+    in arousal."""
+    self_made: Engine = build_minimal_human((FOOD, WATER), seed=0)
+    self_made.clamp("motor.exertion", 0.7, end=1800.0)
+    rec_self = Recorder((ERR, "psyche.affect.arousal"), every=5.0)
+    self_made.observe(rec_self)
+    self_made.run(600.0)
+
+    external: Engine = build_minimal_human((FOOD, WATER), seed=0)
+    external.clamp("soma.cardio.heart_rate", 112.0, start=60.0, end=600.0)  # a matching rise, no motor cause
+    rec_other = Recorder((ERR, "psyche.affect.arousal"), every=5.0)
+    external.observe(rec_other)
+    external.run(600.0)
+
+    def mean_err(rec: Recorder, lo: float, hi: float) -> float:
         vals = [e for t, e in zip(rec.times(), rec.column(ERR), strict=True) if lo <= t < hi]
         return sum(vals) / len(vals)
 
-    early, late = mean_err(60.0, 240.0), mean_err(1500.0, 1800.0)
-    assert abs(early) > abs(late) + 0.15  # the error faded while the level held
-    arousal = rec.column("psyche.affect.arousal")
-
-    def mean_arousal(lo: float, hi: float) -> float:
-        vals = [a for t, a in zip(rec.times(), arousal, strict=True) if lo <= t < hi]
+    def mean_arousal(rec: Recorder, lo: float, hi: float) -> float:
+        vals = [a for t, a in zip(rec.times(), rec.column("psyche.affect.arousal"), strict=True) if lo <= t < hi]
         return sum(vals) / len(vals)
 
-    arousal_peak_early = max(a for t, a in zip(rec.times(), arousal, strict=True) if 60.0 <= t < 240.0)
-    assert arousal_peak_early > mean_arousal(1500.0, 1800.0) + 0.1
-    assert rec.column(PRED)[-1] > rec.column(PRED)[0] + 0.2  # the prediction learned the exertion level
+    assert mean_err(rec_other, 90.0, 300.0) > mean_err(rec_self, 90.0, 300.0) + 0.1
+    assert mean_arousal(rec_other, 90.0, 300.0) > mean_arousal(rec_self, 90.0, 300.0) + 0.03  # the primary contrast is the error
 
 
 # -- the pain channel (batch 2b, second migration) -------------------------------

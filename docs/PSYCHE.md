@@ -44,7 +44,7 @@
 **目前的決定：A 起步，朝 B 演進。**
 
 - Phase 0–2 使用模組化設計，確保迴路完整、行為可解釋。
-- 每個模組的介面設計成可以被改寫為「預測 + 預測誤差 + 精確度」的形式（內感受的 value/precision 已於 2026-11-30 在**全部六個恆定通道**（心跳、痛覺、渴、能量、冷熱、睡意）落地：`intero.<ch>_{prediction,precision,error}`，情感喚起與注意力（痛、渴、飢、冷熱、睡意域）改讀誤差；晝夜通道為時程訊號、刻意不遷移——見 ARCHITECTURE.md §1 與 `tests/test_interoception.py`（14 項））。
+- 每個模組的介面設計成可以被改寫為「預測 + 預測誤差 + 精確度」的形式（心跳通道的預測自 2026-12-02 起攜帶**離中複本**（`predicted = 基線 + 0.7·exertion`，快 25%＋慢 75% τ=40 s 建模心臟植物）——身體預測自己動作的心跳後果：自生上升即刻被吸收、無運動原因的上升全額登記（von Holst & Mittelstaedt 1950 的再傳入原則；Blakemore 等 1998 的自生感覺衰減）——自我/非我區分的最小可操作形式，Phase 6 自我模型的第一塊磚（ADR-0015）。內感受的 value/precision 已於 2026-11-30 在**全部六個恆定通道**（心跳、痛覺、渴、能量、冷熱、睡意）落地：`intero.<ch>_{prediction,precision,error}`，情感喚起與注意力（痛、渴、飢、冷熱、睡意域）改讀誤差；晝夜通道為時程訊號、刻意不遷移——見 ARCHITECTURE.md §1 與 `tests/test_interoception.py`（14 項））。
 - Phase 5 起，逐一將模組替換為主動推論版本，並用同一組行為測試比較兩者。
 
 這個決定已於 2026-11-26 重新檢視：[ADR-0014](adr/0014-modular-primary-through-phase5.md)——模組化維持主架構至 Phase 5 結束，預測編碼由內感受介面滲透引入。

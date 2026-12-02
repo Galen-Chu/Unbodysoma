@@ -130,6 +130,7 @@ def test_each_sensory_channel_has_its_own_random_stream():
         "soma.metabolism.glucose": 90.0,
         "soma.metabolism.insulin": 8.0,
         "neuro.norepinephrine": 0.0,
+        "motor.exertion": 0.0,
     }
 
     class Body(Module):

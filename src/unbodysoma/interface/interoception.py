@@ -75,6 +75,7 @@ class Interoception(Module):
         "soma.circadian.drive",
         "soma.nociception.pain",
         "neuro.norepinephrine",
+        "motor.exertion",
     )
     signal_specs = (
         SignalSpec("intero.cardiac_arousal", "normalized", 0.0, 1.0, "Felt cardiac activation (precision-weighted)"),
@@ -169,6 +170,24 @@ class Interoception(Module):
         ),
         ParamSpec(
             "noise", 0.01, "normalized", 0.0, 1.0, "SD of interoceptive noise (inverse of interoceptive accuracy)"
+        ),
+        ParamSpec(
+            "w_efference",
+            0.7,
+            "",
+            0.0,
+            1.0,
+            "Cardiac arousal predicted per unit of motor exertion (the efference copy models the plant)",
+            source="matches the cardio module's k_exertion 70 bpm over the 100 bpm felt span",
+        ),
+        ParamSpec(
+            "tau_efference",
+            40.0,
+            "s",
+            5.0,
+            300.0,
+            "Rise time of the exertion-driven cardiac prediction (the plant's slow component)",
+            source="matches the cardio module's exertion_tau_rise",
         ),
         ParamSpec(
             "tau_cardiac_prediction",
@@ -334,6 +353,8 @@ class Interoception(Module):
         dip_span: float = 20.0,
         w_dip: float = 0.5,
         noise: float = 0.01,
+        w_efference: float = 0.7,
+        tau_efference: float = 40.0,
         tau_cardiac_prediction: float = 240.0,
         precision_base: float = 0.6,
         w_precision_ne: float = 0.8,
@@ -365,7 +386,10 @@ class Interoception(Module):
         self.dip_span = dip_span
         self.w_dip = w_dip
         self.noise = noise
+        self.w_efference = w_efference
+        self.tau_efference = tau_efference
         self.tau_cardiac_prediction = tau_cardiac_prediction
+        self.efference = 0.0
         self.precision_base = precision_base
         self.w_precision_ne = w_precision_ne
         self.tau_pain_prediction = tau_pain_prediction
@@ -396,6 +420,7 @@ class Interoception(Module):
             "rngs": {channel: rng.getstate() for channel, rng in self._rngs.items()},
             "predictions": dict(self.predictions),
             "ticks": self._ticks,
+            "efference": self.efference,
         }
 
     def set_state(self, state: dict[str, Any]) -> None:
@@ -403,6 +428,7 @@ class Interoception(Module):
             self._rngs[channel].setstate(rng_state)
         self.predictions.update(state.get("predictions", {}))
         self._ticks = state.get("ticks", 2 if state.get("warmed", False) else 0)
+        self.efference = state.get("efference", 0.0)
 
     def _sense(self, port: BusPort, channel: str, value: float, lo: float = 0.0, hi: float = 1.0) -> None:
         sensed = clamp(value + self._rngs[channel].gauss(0.0, self.noise), lo, hi)
@@ -420,21 +446,26 @@ class Interoception(Module):
         ne: float,
         lo: float = 0.0,
         hi: float = 1.0,
+        offset: float = 0.0,
     ) -> None:
-        """Publish the value/precision triplet of one channel and update its prediction."""
+        """Publish the value/precision triplet of one channel and update its prediction.
+
+        ``offset`` is a known, currently-driven component of the expected level
+        (the efference copy): the learned baseline tracks the sensed value
+        minus it, and the published prediction includes it."""
         sensed = clamp(raw + self._rngs[channel].gauss(0.0, self.noise), lo, hi)
         prediction = self.predictions[channel]
         if self._ticks < 2:
-            self.predictions[channel] = sensed  # start calibrated: no startup reads as surprise
+            self.predictions[channel] = clamp(sensed - offset, lo, hi)  # start calibrated
             return
         precision = clamp(base + w_ne * ne)
-        error = precision * (sensed - prediction)
+        error = precision * (sensed - prediction - offset)
         prefix = _PREDICTED[channel]
-        port.write(f"intero.{channel}", clamp(prediction + error, lo, hi))
-        port.write(f"intero.{prefix}_prediction", clamp(prediction, lo, hi))
+        port.write(f"intero.{channel}", clamp(prediction + offset + error, lo, hi))
+        port.write(f"intero.{prefix}_prediction", clamp(prediction + offset, lo, hi))
         port.write(f"intero.{prefix}_precision", precision)
         port.write(f"intero.{prefix}_error", clamp(error, -1.0, 1.0))
-        self.predictions[channel] = prediction + (sensed - prediction) * dt / tau
+        self.predictions[channel] = prediction + (sensed - offset - prediction) * dt / tau
 
     def step(self, dt: float, port: BusPort) -> None:
         heart_rate = port.read("soma.cardio.heart_rate")
@@ -448,6 +479,14 @@ class Interoception(Module):
         # the felt level is the prediction plus the precision-weighted error, so
         # a predicted level fades from the news while vigilance amplifies what
         # remains unpredicted — and the levels themselves never adapt away.
+        # The cardiac prediction carries an efference copy (the re-afference
+        # principle, von Holst & Mittelstaedt 1950; Blakemore, Wolpert & Frith
+        # 1998): the body predicts its own motor-driven rise, so self-generated
+        # cardiac change is absorbed immediately while an identical external
+        # rise registers in full - the minimal self/other distinction.
+        exertion = port.read("motor.exertion")
+        self.efference += (exertion - self.efference) * dt / self.tau_efference
+        efference_offset = self.w_efference * (0.25 * exertion + 0.75 * self.efference)
         self._predictive(
             port,
             dt,
@@ -457,6 +496,7 @@ class Interoception(Module):
             self.precision_base,
             self.w_precision_ne,
             ne,
+            offset=efference_offset,
         )
         self._predictive(
             port,

@@ -50,6 +50,7 @@ flowchart LR
     interface_interoception -->|"pain"| psyche_instrumental
     interface_interoception -->|"pain"| psyche_memory
     interface_interoception -->|"cardiac_arousal, energy_deficit +4"| soma_neuro
+    psyche_action -->|"exertion"| interface_interoception
     psyche_action -->|"sleeping"| psyche_drives
     psyche_action -->|"action.selected_drink, action.selected_eat +6"| psyche_instrumental
     psyche_action -->|"exertion, sleeping"| soma_cardio
@@ -163,6 +164,7 @@ flowchart LR
     interface_interoception -->|"pain"| psyche_memory
     interface_interoception -->|"pain"| psyche_place_memory
     interface_interoception -->|"cardiac_arousal, energy_deficit +4"| soma_neuro
+    psyche_action -->|"exertion"| interface_interoception
     psyche_action -->|"sleeping"| psyche_drives
     psyche_action -->|"action.selected_drink, action.selected_eat +6"| psyche_instrumental
     psyche_action -->|"action.selected_explore, action.selected_flee +2"| psyche_navigation
