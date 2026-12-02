@@ -58,9 +58,17 @@ class _Bench:
 def test_a_surprising_body_empties_confidence_and_recovery_follows():
     bench = _Bench()
     calm = bench.run(60.0, {})
-    surprised = _Bench().run(60.0, {"intero.pain_error": 0.25, "intero.cardiac_error": -0.2,
-                                      "intero.energy_error": 0.2, "intero.water_error": 0.2,
-                                      "intero.thermal_error": -0.2, "intero.sleep_error": 0.2})
+    surprised = _Bench().run(
+        60.0,
+        {
+            "intero.pain_error": 0.25,
+            "intero.cardiac_error": -0.2,
+            "intero.energy_error": 0.2,
+            "intero.water_error": 0.2,
+            "intero.thermal_error": -0.2,
+            "intero.sleep_error": 0.2,
+        },
+    )
     assert calm[-1][1] > 0.9  # a well-tracked body reads as confident
     assert surprised[-1][1] < 0.25  # persistent surprise empties the reading
     # ...and it recovers once the surprises stop
@@ -94,8 +102,14 @@ def test_an_uncertain_body_chooses_less_decisively():
     intact.run(300.0)
 
     confused: Engine = build_minimal_human((FOOD, WATER), seed=0)
-    for key in ("intero.cardiac_error", "intero.pain_error", "intero.energy_error",
-                "intero.water_error", "intero.thermal_error", "intero.sleep_error"):
+    for key in (
+        "intero.cardiac_error",
+        "intero.pain_error",
+        "intero.energy_error",
+        "intero.water_error",
+        "intero.thermal_error",
+        "intero.sleep_error",
+    ):
         confused.clamp(key, 0.25, start=30.0)  # the body-model is wrong everywhere
     rec_confused = Recorder((CONFIDENCE, "psyche.action.p_eat", "psyche.action.p_idle"), every=1.0)
     confused.observe(rec_confused)

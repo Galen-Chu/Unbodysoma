@@ -171,7 +171,8 @@ def test_self_generated_exertion_arouses_less_than_the_same_external_rise():
         return sum(vals) / len(vals)
 
     assert mean_err(rec_other, 90.0, 300.0) > mean_err(rec_self, 90.0, 300.0) + 0.1
-    assert mean_arousal(rec_other, 90.0, 300.0) > mean_arousal(rec_self, 90.0, 300.0) + 0.03  # the primary contrast is the error
+    # the primary contrast is the error; arousal follows more weakly
+    assert mean_arousal(rec_other, 90.0, 300.0) > mean_arousal(rec_self, 90.0, 300.0) + 0.03
 
 
 # -- the pain channel (batch 2b, second migration) -------------------------------
