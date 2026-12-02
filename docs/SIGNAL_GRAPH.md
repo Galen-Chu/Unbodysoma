@@ -33,6 +33,7 @@ flowchart LR
         psyche_affect["psyche.affect"]
         psyche_drives["psyche.drives"]
         psyche_expression["psyche.expression"]
+        psyche_social["psyche.social"]
         psyche_habituation["psyche.habituation"]
         psyche_conditioning["psyche.conditioning"]
         psyche_instrumental["psyche.instrumental"]
@@ -91,6 +92,7 @@ flowchart LR
     psyche_memory -->|"memory.mood_congruence"| psyche_affect
     psyche_metacognition -->|"self.confidence"| psyche_action
     psyche_ownership -->|"self.threat_to_owned"| psyche_appraisal
+    psyche_social -->|"social.alarm"| psyche_appraisal
     soma_cardio -->|"cardio.heart_rate"| interface_interoception
     soma_circadian -->|"circadian.drive"| interface_interoception
     soma_circadian -->|"circadian.clock_hour"| psyche_anticipation
@@ -153,6 +155,7 @@ flowchart LR
         psyche_affect["psyche.affect"]
         psyche_drives["psyche.drives"]
         psyche_expression["psyche.expression"]
+        psyche_social["psyche.social"]
         psyche_habituation["psyche.habituation"]
         psyche_conditioning["psyche.conditioning"]
         psyche_instrumental["psyche.instrumental"]
@@ -220,6 +223,7 @@ flowchart LR
     psyche_navigation -->|"move_x, move_y"| world_grid
     psyche_ownership -->|"self.threat_to_owned"| psyche_appraisal
     psyche_place_memory -->|"place_memory.avoid_x, place_memory.avoid_y +2"| psyche_navigation
+    psyche_social -->|"social.alarm"| psyche_appraisal
     soma_cardio -->|"cardio.heart_rate"| interface_interoception
     soma_circadian -->|"circadian.drive"| interface_interoception
     soma_circadian -->|"circadian.clock_hour"| psyche_anticipation

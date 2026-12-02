@@ -15,6 +15,7 @@ from .metacognition import Metacognition
 from .navigation import Navigation
 from .ownership import Ownership
 from .place_memory import PlaceMemory
+from .social import SocialCognition
 
 __all__ = [
     "ActionSelection",
@@ -32,4 +33,5 @@ __all__ = [
     "Instrumental",
     "Navigation",
     "PlaceMemory",
+    "SocialCognition",
 ]

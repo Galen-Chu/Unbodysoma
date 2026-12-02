@@ -116,7 +116,7 @@
 - [ ] 自我模型：身體擁有感、自我 / 非我區分
 - [x] 後設認知（信心的最小形式）— 2026-12-02，`psyche/metacognition.py`：對自身內感受模型追蹤優劣的二階讀取（六通道誤差均值→信心），消費者＝行動選擇溫度軟化（不確定的身體選擇變軟；Fleming & Lau 2014／Garfinkel 等 2013 錨點，`tests/test_metacognition.py`）
 - [x] 受身體約束的語言表達層（最小形式：分級情感叫聲）— 2026-12-02，`psyche/expression.py`：哭喊／滿足／警報三通道＝情感狀態的平滑函數（秒級滯後、門檻下沉默），接收端留給多生物體批次（Seyfarth 等 1980／Jürgens 2002／Darwin 1872 錨點，`tests/test_expression.py`）
-- [ ] 多個生物體之間的互動
+- [x] 多個生物體之間的互動（最小縱切：警報叫聲的社會橋接）— 2026-12-02，`psyche/social.py`（聽者：同伴警報叫→社會警報→評估加法項；單體在場但靜默）＋`population.Population`（N 引擎同步推進＋每 tick 橋接叫聲、距離衰減）——A 受威脅發聲、B 平靜，B 聽到且威脅評估上升，無橋接對照平靜（Seyfarth 等 1980／Seyfarth & Cheney 2003 錨點，`tests/test_social.py`）。界限：僅警報通道橋接；哭喊/滿足的接收端、共享世界資源競爭、torus 距離為後續
 
 ## 支撐軌道（不佔階段編號；依心智實驗需求拉入）
 

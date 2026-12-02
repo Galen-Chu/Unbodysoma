@@ -24,6 +24,7 @@ from .psyche import (
     Navigation,
     Ownership,
     PlaceMemory,
+    SocialCognition,
 )
 from .soma import (
     Cardio,
@@ -61,6 +62,7 @@ def _body_and_mind(seed: int) -> list[Factory]:
         (Affect.name, Affect, {"seed": seed + 3}),
         (Drives.name, Drives, {}),
         (Expression.name, Expression, {}),
+        (SocialCognition.name, SocialCognition, {}),
         (Habituation.name, Habituation, {}),
         (Conditioning.name, Conditioning, {}),
         (Instrumental.name, Instrumental, {}),

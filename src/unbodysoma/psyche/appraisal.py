@@ -28,6 +28,7 @@ class Appraisal(Module):
         "psyche.conditioning.threat_expectation",
         "psyche.attention.share_threat",
         "psyche.self.threat_to_owned",
+        "psyche.social.alarm",
     )
     signal_specs = (SignalSpec("psyche.appraisal.threat", "normalized", 0.0, 1.0, "Appraised threat"),)
     writes = tuple(s.key for s in signal_specs)
@@ -57,6 +58,15 @@ class Appraisal(Module):
             "Appraised threat gained per unit of conditioned association",
         ),
         ParamSpec(
+            "w_social_alarm",
+            0.8,
+            "",
+            0.0,
+            2.0,
+            "Appraised threat gained per unit of a conspecific's alarm call (the social read)",
+            source="a nearby conspecific's alarm is strong evidence of danger (vervet semantics)",
+        ),
+        ParamSpec(
             "w_owned_threat",
             1.0,
             "",
@@ -73,12 +83,14 @@ class Appraisal(Module):
         arousal_bias: float = 0.5,
         w_attention_gain: float = 0.5,
         w_learned_threat: float = 1.0,
+        w_social_alarm: float = 0.8,
         w_owned_threat: float = 1.0,
         tau: float = 0.5,
     ) -> None:
         self.arousal_bias = arousal_bias
         self.w_attention_gain = w_attention_gain
         self.w_learned_threat = w_learned_threat
+        self.w_social_alarm = w_social_alarm
         self.w_owned_threat = w_owned_threat
         self.tau = tau
         self.threat = 0.0
@@ -91,6 +103,9 @@ class Appraisal(Module):
         attended = 1.0 + self.w_attention_gain * (port.read("psyche.attention.share_threat") - 1.0 / 6.0)
         learned = self.w_learned_threat * port.read("psyche.conditioning.threat_expectation")
         owned = self.w_owned_threat * port.read("psyche.self.threat_to_owned")
-        target = clamp(cue * attended * (1.0 + self.arousal_bias * port.read("neuro.norepinephrine")) + learned + owned)
+        social = self.w_social_alarm * port.read("psyche.social.alarm")
+        target = clamp(
+            cue * attended * (1.0 + self.arousal_bias * port.read("neuro.norepinephrine")) + learned + owned + social
+        )
         self.threat = relax(self.threat, target, dt, self.tau)
         port.write("psyche.appraisal.threat", self.threat)

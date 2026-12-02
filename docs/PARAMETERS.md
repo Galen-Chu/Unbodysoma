@@ -250,6 +250,7 @@
 | `arousal_bias` | 0.5 | — | [0, 5] | How much vigilance amplifies perceived threat (trait anxiety) | L0 toy value |
 | `w_attention_gain` | 0.5 | — | [0, 2] | Threat gain from attention: attended threats read larger, ignored ones smaller | L0 toy value |
 | `w_learned_threat` | 1 | — | [0, 5] | Appraised threat gained per unit of conditioned association | L0 toy value |
+| `w_social_alarm` | 0.8 | — | [0, 2] | Appraised threat gained per unit of a conspecific's alarm call (the social read) | a nearby conspecific's alarm is strong evidence of danger (vervet semantics) |
 | `w_owned_threat` | 1 | — | [0, 2] | Appraised threat gained per unit of threat-to-the-owned-body (the ownership read) | L0 toy value |
 | `tau` | 0.5 | s | [0.01, 60] | Time constant of appraisal | L0 toy value |
 
@@ -310,6 +311,14 @@
 | `valence_threshold` | 0.3 | normalized | [0, 1] | Valence magnitude beyond which a call is voiced (mild states stay silent) | L0 toy value |
 | `threat_threshold` | 0.4 | normalized | [0, 1] | Appraised threat beyond which the alarm call is voiced | calibrated: aligned with the flee threshold — alarms accompany escape, not mild unease |
 | `tau` | 3 | s | [0.1, 60] | Lag of the calls behind the affective state (a call outlasts its trigger) | L0 toy value |
+
+## `psyche.social`
+
+`unbodysoma.psyche.social.SocialCognition`
+
+| 參數 | 預設值 | 單位 | 有效範圍 | 說明 | 來源 |
+|---|---|---|---|---|---|
+| `tau` | 1 | s | [0.05, 60] | Relay lag of the social alarm behind the heard call | L0 toy value |
 
 ## `psyche.habituation`
 

@@ -15,6 +15,7 @@ VARIABILITY.md §4 demands — they are a starting grid, not a claim.
 from __future__ import annotations
 
 import concurrent.futures
+import math
 import pickle
 import random
 from collections.abc import Callable, Mapping
@@ -22,7 +23,7 @@ from dataclasses import dataclass, field
 from statistics import mean, pstdev
 from typing import Any
 
-from .core import Engine
+from .core import BusPort, Engine
 from .observe import Recorder
 from .observe.metrics import (
     distribution,
@@ -178,3 +179,56 @@ def population_summary(results: list[IndividualResult]) -> str:
     rmssd = [r.rmssd_ms for r in results]
     lines.append(f"  RMSSD: {mean(rmssd):6.1f} ± {pstdev(rmssd) if len(results) > 1 else 0.0:5.1f} ms")
     return "\n".join(lines)
+
+
+class Population:
+    """N organisms stepped in lockstep, their alarm calls bridged between them.
+
+    Each organism keeps its own engine (own bus, own modules, own seed); the
+    coordinator steps them together and, after every tick, relays each one's
+    ``motor.call_alarm`` into every other's ``social.heard_alarm`` — the
+    sender is the expression layer, the receiver is social cognition. Calls
+    attenuate with Euclidean distance between the organisms' positions
+    (``exp(-d / audible_radius)``); the default radius makes them audible
+    everywhere, which is the honest choice for non-spatial (scripted) worlds
+    whose positions read as 0. Torus wrap is not accounted for — a boundary
+    note for spatial populations. Health halts do not interrupt a population
+    run yet (the coordinator steps engines directly); acceptance runs are
+    short enough that this has not mattered.
+    """
+
+    def __init__(
+        self,
+        engines: list[Engine] | None = None,
+        n: int = 2,
+        builder: Callable[..., Engine] = build_minimal_human,
+        base_seed: int = 0,
+        audible_radius: float = 1e9,
+        **builder_kwargs: object,
+    ) -> None:
+        self.engines = (
+            engines if engines is not None else [builder(seed=base_seed + i, **builder_kwargs) for i in range(n)]
+        )
+        rates = {e.base_dt for e in self.engines}
+        if len(rates) > 1:
+            raise ValueError(f"population engines must share base_dt, got {sorted(rates)}")
+        self.audible_radius = audible_radius
+        self._ports = [BusPort(e.bus, "population.bridge", ("social.heard_alarm",)) for e in self.engines]
+
+    def run(self, seconds: float) -> None:
+        for _ in range(round(seconds / self.engines[0].base_dt)):
+            for engine in self.engines:
+                engine.step()
+            self._bridge()
+
+    def _bridge(self) -> None:
+        alarms = [e.bus.read("motor.call_alarm") for e in self.engines]
+        positions = [(e.bus.read("world.position_x"), e.bus.read("world.position_y")) for e in self.engines]
+        for i, port in enumerate(self._ports):
+            heard = 0.0
+            for j, other_alarm in enumerate(alarms):
+                if j == i:
+                    continue
+                dist = math.hypot(positions[i][0] - positions[j][0], positions[i][1] - positions[j][1])
+                heard = max(heard, other_alarm * math.exp(-dist / self.audible_radius))
+            port.write("social.heard_alarm", heard)

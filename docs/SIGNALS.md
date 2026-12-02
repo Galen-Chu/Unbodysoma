@@ -140,6 +140,8 @@
 | `psyche.self.confidence` | normalized | [0, 1] | `psyche.metacognition` | `psyche.action` | Confidence in one's own interoceptive model |
 | `psyche.self.ownership` | normalized | [0, 1] | `psyche.ownership` | —（預留） | Ownership of the seen body (visual-felt coherence) |
 | `psyche.self.threat_to_owned` | normalized | [0, 1] | `psyche.ownership` | `psyche.appraisal` | Exteroceptive threat appraised as a threat to the owned body |
+| `psyche.social.alarm` | normalized | [0, 1] | `psyche.social` | `psyche.appraisal` | Relayed social alarm from a conspecific's call |
+| `social.heard_alarm` | normalized | [0, 1] | `psyche.social` | `psyche.social` | Heard conspecific alarm call (bridged by the population) |
 | `soma.cardio.heart_rate` | bpm | [0, 300] | `soma.cardio` | `interface.interoception` | Heart rate |
 | `soma.circadian.clock_hour` | h | [0, 24] | `soma.circadian` | `psyche.anticipation`, `soma.endocrine` | Local clock time |
 | `soma.circadian.drive` | normalized | [-1, 1] | `soma.circadian` | `interface.interoception` | Circadian alerting signal (+1 at its daily peak) |
