@@ -10,6 +10,7 @@ from .drives import Drives
 from .habituation import Habituation
 from .instrumental import Instrumental
 from .memory import EpisodicMemory
+from .metacognition import Metacognition
 from .navigation import Navigation
 from .place_memory import PlaceMemory
 
@@ -22,6 +23,7 @@ __all__ = [
     "Conditioning",
     "Drives",
     "EpisodicMemory",
+    "Metacognition",
     "Habituation",
     "Instrumental",
     "Navigation",

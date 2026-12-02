@@ -342,6 +342,15 @@
 | `w_pain` | 1 | — | [0, 5] | Punishing strength of rising pain, relative to the rewarding strength of relief | L0 toy value |
 | `tau_pain_trace` | 5 | s | [0.5, 120] | Trailing average of pain; only pain above it punishes (the rising edge) | calibrated: a fresh injury punishes for seconds, a lingering ache not at all |
 
+## `psyche.metacognition`
+
+`unbodysoma.psyche.metacognition.Metacognition`
+
+| 參數 | 預設值 | 單位 | 有效範圍 | 說明 | 來源 |
+|---|---|---|---|---|---|
+| `error_scale` | 0.2 | — | [0.01, 1] | Mean absolute prediction error that reads as zero confidence | calibrated: a single strong surprise (error ~0.2) empties the reading |
+| `tau` | 120 | s | [5, 3600] | Smoothing of the confidence reading (a minutes-scale state, not a spike) | L0 toy value |
+
 ## `psyche.memory`
 
 `unbodysoma.psyche.memory.EpisodicMemory`
@@ -390,6 +399,7 @@
 | `flee_threshold` | 0.4 | normalized | [0, 1] | Appraised threat at which fleeing breaks even | L0 toy value |
 | `k_flee_pain` | 1 | — | [0, 20] | Utility gain of fleeing per unit felt pain (escape from what hurts) | L0 toy value |
 | `w_shelter_anticipation` | 1 | — | [0, 5] | Utility of going to shelter per unit of anticipated pain (before the usual danger hour) | L0 toy value |
+| `w_uncertainty` | 0.5 | — | [0, 2] | Choice softening per unit of lost interoceptive confidence (metacognition) | calibrated: full surprise at most doubles the temperature |
 | `attention_sharpen` | 0.3 | — | [0, 1] | Share of choice randomness removed at full focus (a broadcast domain sharpens choices) | L0 toy value |
 | `w_instrumental` | 0.5 | — | [0, 5] | Utility gained per unit of learned action value (instrumental learning) | L0 toy value |
 | `k_eat` | 2 | — | [0, 20] | Utility gain of eating per unit hunger above threshold | L0 toy value |

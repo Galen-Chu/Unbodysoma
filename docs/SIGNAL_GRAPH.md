@@ -35,6 +35,7 @@ flowchart LR
         psyche_habituation["psyche.habituation"]
         psyche_conditioning["psyche.conditioning"]
         psyche_instrumental["psyche.instrumental"]
+        psyche_metacognition["psyche.metacognition"]
         psyche_memory["psyche.memory"]
         psyche_anticipation["psyche.anticipation"]
         psyche_attention["psyche.attention"]
@@ -49,6 +50,7 @@ flowchart LR
     interface_interoception -->|"circadian, energy_deficit +3"| psyche_drives
     interface_interoception -->|"pain"| psyche_instrumental
     interface_interoception -->|"pain"| psyche_memory
+    interface_interoception -->|"cardiac_error, energy_error +4"| psyche_metacognition
     interface_interoception -->|"cardiac_arousal, energy_deficit +4"| soma_neuro
     psyche_action -->|"exertion"| interface_interoception
     psyche_action -->|"sleeping"| psyche_drives
@@ -81,6 +83,7 @@ flowchart LR
     psyche_habituation -->|"habituation.novelty"| psyche_affect
     psyche_instrumental -->|"instrumental.value_drink, instrumental.value_eat +6"| psyche_action
     psyche_memory -->|"memory.mood_congruence"| psyche_affect
+    psyche_metacognition -->|"self.confidence"| psyche_action
     soma_cardio -->|"cardio.heart_rate"| interface_interoception
     soma_circadian -->|"circadian.drive"| interface_interoception
     soma_circadian -->|"circadian.clock_hour"| psyche_anticipation
@@ -144,6 +147,7 @@ flowchart LR
         psyche_habituation["psyche.habituation"]
         psyche_conditioning["psyche.conditioning"]
         psyche_instrumental["psyche.instrumental"]
+        psyche_metacognition["psyche.metacognition"]
         psyche_memory["psyche.memory"]
         psyche_anticipation["psyche.anticipation"]
         psyche_attention["psyche.attention"]
@@ -162,6 +166,7 @@ flowchart LR
     interface_interoception -->|"circadian, energy_deficit +3"| psyche_drives
     interface_interoception -->|"pain"| psyche_instrumental
     interface_interoception -->|"pain"| psyche_memory
+    interface_interoception -->|"cardiac_error, energy_error +4"| psyche_metacognition
     interface_interoception -->|"pain"| psyche_place_memory
     interface_interoception -->|"cardiac_arousal, energy_deficit +4"| soma_neuro
     psyche_action -->|"exertion"| interface_interoception
@@ -197,6 +202,7 @@ flowchart LR
     psyche_habituation -->|"habituation.novelty"| psyche_affect
     psyche_instrumental -->|"instrumental.value_drink, instrumental.value_eat +6"| psyche_action
     psyche_memory -->|"memory.mood_congruence"| psyche_affect
+    psyche_metacognition -->|"self.confidence"| psyche_action
     psyche_navigation -->|"move_x, move_y"| world_grid
     psyche_place_memory -->|"place_memory.avoid_x, place_memory.avoid_y +2"| psyche_navigation
     soma_cardio -->|"cardio.heart_rate"| interface_interoception

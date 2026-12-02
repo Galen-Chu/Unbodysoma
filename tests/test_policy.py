@@ -56,6 +56,7 @@ AMBIVALENT = {
     "intero.pain": 0.0,
     "psyche.anticipation.threat": 0.0,
     "psyche.attention.focus_share": 0.0,
+    "psyche.self.confidence": 1.0,
     **{f"psyche.instrumental.value_{a}": 0.0 for a in ACTIONS},
     "extero.food": 1.0,
     "extero.water": 0.0,

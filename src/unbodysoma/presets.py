@@ -19,6 +19,7 @@ from .psyche import (
     EpisodicMemory,
     Habituation,
     Instrumental,
+    Metacognition,
     Navigation,
     PlaceMemory,
 )
@@ -60,6 +61,7 @@ def _body_and_mind(seed: int) -> list[Factory]:
         (Habituation.name, Habituation, {}),
         (Conditioning.name, Conditioning, {}),
         (Instrumental.name, Instrumental, {}),
+        (Metacognition.name, Metacognition, {}),
         (EpisodicMemory.name, EpisodicMemory, {}),
         (Anticipation.name, Anticipation, {}),
         (Attention.name, Attention, {}),

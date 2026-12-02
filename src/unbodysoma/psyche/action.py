@@ -61,6 +61,7 @@ class ActionSelection(Module):
         "intero.pain",
         "psyche.anticipation.threat",
         "psyche.attention.focus_share",
+        "psyche.self.confidence",
         *(f"psyche.instrumental.value_{a}" for a in ACTIONS),
         "extero.food",
         "extero.water",
@@ -96,6 +97,15 @@ class ActionSelection(Module):
             0.0,
             5.0,
             "Utility of going to shelter per unit of anticipated pain (before the usual danger hour)",
+        ),
+        ParamSpec(
+            "w_uncertainty",
+            0.5,
+            "",
+            0.0,
+            2.0,
+            "Choice softening per unit of lost interoceptive confidence (metacognition)",
+            source="calibrated: full surprise at most doubles the temperature",
         ),
         ParamSpec(
             "attention_sharpen",
@@ -170,6 +180,7 @@ class ActionSelection(Module):
         k_flee_pain: float = 1.0,
         w_shelter_anticipation: float = 1.0,
         attention_sharpen: float = 0.3,
+        w_uncertainty: float = 0.5,
         w_instrumental: float = 0.5,
         k_eat: float = 2.0,
         eat_threshold: float = 0.35,
@@ -209,6 +220,7 @@ class ActionSelection(Module):
         self.k_flee_pain = k_flee_pain
         self.w_shelter_anticipation = w_shelter_anticipation
         self.attention_sharpen = attention_sharpen
+        self.w_uncertainty = w_uncertainty
         self.w_instrumental = w_instrumental
         self.k_eat = k_eat
         self.eat_threshold = eat_threshold
@@ -315,7 +327,11 @@ class ActionSelection(Module):
             instrumental={a: port.read(f"psyche.instrumental.value_{a}") for a in ACTIONS},
         )
         sharpened = self.temperature * (1.0 - self.attention_sharpen * port.read("psyche.attention.focus_share"))
-        probabilities = softmax(utilities, sharpened)
+        # Metacognition: a body that keeps surprising its owner softens the
+        # choice (less decisive, more exploratory); a well-tracked body
+        # commits. Bounded by w_uncertainty.
+        softening = 1.0 + self.w_uncertainty * (1.0 - port.read("psyche.self.confidence"))
+        probabilities = softmax(utilities, sharpened * softening)
         previous = self.action
         self.action = switch(self.action, utilities, self.temperature, self.reconsideration_rate, dt, self._rng)
         if previous == SLEEP and self.action != SLEEP:
